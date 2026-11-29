@@ -28,6 +28,11 @@ Stones retain their original colours, with no tint or colour wash; veined stones
 remain available and pale Glacium is the default.
 Mod Menu is optional; the timer still works without it.
 
+In 1.1.1, choose **Live log** in Configure to read recent entries from this
+instance’s `logs/latest.log`. The view follows Minecraft and mod messages as
+they arrive. Pause or scroll back to read an entry, then choose **Go live** to
+catch up. **Back** returns to your appearance settings with any edits intact.
+
 The **Position** control cycles through the four corners and the centre of each
 edge of the Minecraft window. It applies to both the floating desktop window and
 the in-game fallback. **Save** remembers the choice; **Cancel** restores the previous
@@ -171,7 +176,7 @@ build the universal download and audit its metadata, nested hashes, resources,
 bytecode, and deterministic ZIP layout. Set `-Pmetrakron.python=<command>` if
 Python 3 is not available as the platform's normal `python` or `python3`
 command. The result is written to
-`build/libs/metrakron-fabric-universal-1.1.0.jar`.
+`build/libs/metrakron-fabric-universal-1.1.1.jar`.
 
 To regenerate the runtime animation, install Pillow and run
 `python tools/import_logo_animation.py --frames-dir <lossless-metrakron-logo-frames>`.

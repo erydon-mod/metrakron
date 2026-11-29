@@ -58,9 +58,20 @@ public final class AppearanceScreen extends Screen {
             var values = AppearanceSettings.Typeface.values();
             draft = new AppearanceSettings(draft.stone(), values[(draft.font().ordinal() + 1) % values.length], draft.metal(), draft.position());
         });
-        button(x, y + 48, controlWidth, "metal", () -> {
+        int halfWidth = (controlWidth - 4) / 2;
+        button(x, y + 48, halfWidth, "metal", () -> {
             var values = AppearanceSettings.Metal.values();
             draft = new AppearanceSettings(draft.stone(), draft.font(), values[(draft.metal().ordinal() + 1) % values.length], draft.position());
+        });
+        button(x + halfWidth + 4, y + 48, controlWidth - halfWidth - 4, "log", () -> {
+            var log = new LiveLogScreen(this);
+            //? if >=26.2 {
+            /*minecraft.gui.setScreen(log);
+            *///?} else if >=26.1 {
+            /*minecraft.setScreen(log);
+            *///?} else {
+            client.setScreen(log);
+            //?}
         });
         button(x, y + 72, controlWidth, "position", () -> {
             var values = OverlayPosition.values();
