@@ -1,4 +1,4 @@
-package com.oliver.metrakron.ui;
+package com.oliver.metrakron.overlay;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -16,13 +16,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-/** Reads the newest part of the instance log only while its Mod Menu screen is open. */
-final class LatestLogFeed implements AutoCloseable {
+/** Reads a bounded tail of the instance log off the overlay's presentation thread. */
+public final class LatestLogFeed implements AutoCloseable {
     static final int MAX_BYTES = 128 * 1024;
-    static final int MAX_LINES = 400;
-    static final int MAX_LINE_CHARS = 8192;
-    enum State { WAITING, READY, UNAVAILABLE }
-    record Snapshot(State state, List<String> lines) {}
+    public static final int MAX_LINES = 20;
+    static final int MAX_LINE_CHARS = 512;
+    public enum State { WAITING, READY, UNAVAILABLE }
+    public record Snapshot(State state, List<String> lines) {}
 
     private final Path path;
     private final ScheduledExecutorService executor;
@@ -30,20 +30,20 @@ final class LatestLogFeed implements AutoCloseable {
     private ByteBuffer lastRead;
     private long lastOffset;
 
-    LatestLogFeed(Path path) {
+    public LatestLogFeed(Path path) {
         this.path = path;
         executor = Executors.newSingleThreadScheduledExecutor(task -> {
-            Thread thread = new Thread(task, "Metrakron live log");
+            Thread thread = new Thread(task, "Metrakron loading log");
             thread.setDaemon(true);
             return thread;
         });
     }
 
-    void start() {
+    public void start() {
         executor.scheduleWithFixedDelay(this::refresh, 0, 1, TimeUnit.SECONDS);
     }
 
-    Snapshot snapshot() { return snapshot; }
+    public Snapshot snapshot() { return snapshot; }
 
     void refresh() {
         try {
@@ -81,7 +81,7 @@ final class LatestLogFeed implements AutoCloseable {
                     text = newline >= 0 && newline < text.length() - 1
                             ? text.substring(newline + 1) : "…" + text;
                 }
-                List<String> lines = text.lines().toList();
+                List<String> lines = text.lines().filter(line -> !line.isBlank()).toList();
                 snapshot = new Snapshot(State.READY, lines.subList(Math.max(0, lines.size() - MAX_LINES), lines.size())
                         .stream().map(LatestLogFeed::limitLine).toList());
             }

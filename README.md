@@ -28,10 +28,9 @@ Stones retain their original colours, with no tint or colour wash; veined stones
 remain available and pale Glacium is the default.
 Mod Menu is optional; the timer still works without it.
 
-In 1.1.1, choose **Live log** in Configure to read recent entries from this
-instance’s `logs/latest.log`. The view follows Minecraft and mod messages as
-they arrive. Pause or scroll back to read an entry, then choose **Go live** to
-catch up. **Back** returns to your appearance settings with any edits intact.
+Turn on **Loading log** in Configure and choose **Save** to show up to 20 recent
+Minecraft and mod log entries below the timer during startup and world loading.
+The entries update as the game writes them. The setting defaults to off.
 
 The **Position** control cycles through the four corners and the centre of each
 edge of the Minecraft window. It applies to both the floating desktop window and
@@ -48,7 +47,7 @@ Source and issue tracking are public at
 
 ## Install
 
-Install `metrakron-fabric-universal-1.1.0.jar` and the matching Fabric API for
+Install `metrakron-fabric-universal-1.1.2.jar` and the matching Fabric API for
 the game version. Do not install one of the internal adapter JARs separately.
 Metrakron follows the minimum Loader version already required by that Fabric
 API instead of forcing every older modpack onto the newest Loader.
@@ -176,7 +175,7 @@ build the universal download and audit its metadata, nested hashes, resources,
 bytecode, and deterministic ZIP layout. Set `-Pmetrakron.python=<command>` if
 Python 3 is not available as the platform's normal `python` or `python3`
 command. The result is written to
-`build/libs/metrakron-fabric-universal-1.1.1.jar`.
+`build/libs/metrakron-fabric-universal-1.1.2.jar`.
 
 To regenerate the runtime animation, install Pillow and run
 `python tools/import_logo_animation.py --frames-dir <lossless-metrakron-logo-frames>`.

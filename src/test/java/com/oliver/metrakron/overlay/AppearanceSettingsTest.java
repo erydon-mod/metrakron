@@ -38,6 +38,20 @@ class AppearanceSettingsTest {
                     OverlayPosition.TOP_LEFT), AppearanceSettings.read(file));
         }
     }
+    @Test void loadingLogDefaultsOffAndCanBeTurnedOnAndOff() throws Exception {
+        Path file = directory.resolve("appearance.properties");
+        Files.writeString(file, "stone=NERIUM\nfont=LATO\nmetal=SILVER\nposition=TOP_RIGHT\n");
+        var previous = AppearanceSettings.read(file);
+        assertFalse(previous.showLoadingLog());
+
+        var enabled = new AppearanceSettings(previous.stone(), previous.font(), previous.metal(),
+                previous.position(), true);
+        enabled.save(file);
+        assertEquals(enabled, AppearanceSettings.read(file));
+
+        previous.save(file);
+        assertEquals(previous, AppearanceSettings.read(file));
+    }
     @Test void countdownUsesOnlyOwnEstimateAndClamps() {
         assertEquals(1, CountdownBar.remaining(0, 1000L));
         assertEquals(.5, CountdownBar.remaining(500, 1000L));

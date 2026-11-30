@@ -6,7 +6,11 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /** Presentation only: never included in timing histories or profile fingerprints. */
-public record AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position) {
+public record AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position,
+                                 boolean showLoadingLog) {
+    public AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position) {
+        this(stone, font, metal, position, false);
+    }
     public AppearanceSettings(Stone stone, Typeface font, Metal metal) {
         this(stone, font, metal, OverlayPosition.TOP_LEFT);
     }
@@ -48,7 +52,8 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
         return new AppearanceSettings(value(Stone.class, p.getProperty("stone"), DEFAULT.stone),
                 value(Typeface.class, p.getProperty("font"), DEFAULT.font),
                 value(Metal.class, p.getProperty("metal"), DEFAULT.metal),
-                value(OverlayPosition.class, p.getProperty("position"), DEFAULT.position));
+                value(OverlayPosition.class, p.getProperty("position"), DEFAULT.position),
+                Boolean.parseBoolean(p.getProperty("showLoadingLog")));
     }
     private static <E extends Enum<E>> E value(Class<E> type, String name, E fallback) {
         try { return Enum.valueOf(type, name); } catch (IllegalArgumentException | NullPointerException ignored) { return fallback; }
@@ -57,6 +62,7 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
         Properties p = new Properties();
         p.setProperty("stone", stone.name()); p.setProperty("font", font.name()); p.setProperty("metal", metal.name());
         p.setProperty("position", position.name());
+        p.setProperty("showLoadingLog", Boolean.toString(showLoadingLog));
         OverlayStateFile.writeProperties(file, p, "ERYDON Metrakron appearance");
     }
 }

@@ -79,7 +79,8 @@ public final class DesktopOverlayBridge {
             );
 
             DesktopOverlayClasspath.Resolution classpath = helperClasspath(configDirectory);
-            List<String> command = helperCommand(capability, statusFile, classpath.classpath());
+            Path gameLog = FabricLoader.getInstance().getGameDir().resolve("logs/latest.log");
+            List<String> command = helperCommand(capability, statusFile, gameLog, classpath.classpath());
 
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.directory(configDirectory.toFile());
@@ -427,6 +428,7 @@ public final class DesktopOverlayBridge {
     private static List<String> helperCommand(
             DesktopOverlayPlatform.Capability capability,
             Path statusFile,
+            Path gameLog,
             String classpath
     ) throws IOException {
         List<String> command = new ArrayList<>();
@@ -450,6 +452,8 @@ public final class DesktopOverlayBridge {
         command.add(stateFile.toAbsolutePath().toString());
         command.add("--status");
         command.add(statusFile.toAbsolutePath().toString());
+        command.add("--game-log");
+        command.add(gameLog.toAbsolutePath().toString());
         command.add("--parent");
         command.add(Long.toString(parentPid));
         command.add("--session");
@@ -484,12 +488,16 @@ public final class DesktopOverlayBridge {
         int areaWidth = window.getWidth();
         int areaHeight = window.getHeight();
         //?}
+        AppearanceSettings appearance = AppearanceSettings.current();
+        boolean showLoadingLog = appearance.showLoadingLog();
+        int panelWidth = OverlayLayout.panelWidth(showLoadingLog);
+        int panelHeight = DesktopOverlayLink.panelHeight(showLoadingLog);
         // Fit small windows without moving any part of the helper outside the game.
-        scale = Math.min(scale, Math.min(Math.max(1, areaWidth) / (double) (OverlayLayout.PANEL_WIDTH + 2 * OverlayLayout.MARGIN),
-                Math.max(1, areaHeight) / (double) (DesktopOverlayLink.PANEL_HEIGHT + 2 * OverlayLayout.MARGIN)));
-        int width = Math.max(1, (int) Math.round(OverlayLayout.PANEL_WIDTH * scale));
-        int height = Math.max(1, (int) Math.round(DesktopOverlayLink.PANEL_HEIGHT * scale));
-        var bounds = AppearanceSettings.current().position().place(areaWidth, areaHeight, width, height,
+        scale = Math.min(scale, Math.min(Math.max(1, areaWidth) / (double) (panelWidth + 2 * OverlayLayout.MARGIN),
+                Math.max(1, areaHeight) / (double) (panelHeight + 2 * OverlayLayout.MARGIN)));
+        int width = Math.max(1, (int) Math.round(panelWidth * scale));
+        int height = Math.max(1, (int) Math.round(panelHeight * scale));
+        var bounds = appearance.position().place(areaWidth, areaHeight, width, height,
                 (int) Math.round(OverlayLayout.MARGIN * scale));
         return new Geometry(window.getX() + bounds.x(), window.getY() + bounds.y(), bounds.width(), bounds.height());
     }

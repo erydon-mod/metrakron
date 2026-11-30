@@ -48,6 +48,10 @@ class BitmapMenuLayoutTest {
                 values.add(lang.get("metrakron.appearance." + key).getAsString().formatted(value));
             }
         }
+        String loadingLog = lang.get("metrakron.appearance.loading_log").getAsString();
+        for (String state : List.of("on", "off")) {
+            values.add(loadingLog.formatted(lang.get("metrakron.appearance." + state).getAsString()));
+        }
         return values;
     }
 

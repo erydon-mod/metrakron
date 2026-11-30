@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Properties;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * A tiny Cinzel renderer that is independent of Minecraft's resource reload.
@@ -286,6 +287,40 @@ final class BitmapCinzelFont {
 
         drawCentered(context, TEXTURE, atlas, value, centerX, topY, maximumWidth,
                 preferredScale, tracking, color, shadow);
+    }
+
+    /** Keeps a loading-log row readable by shortening it to a fixed-size baseline. */
+    static void drawLeftFitted(
+            //? if >=26.1 {
+            /*GuiGraphicsExtractor context,
+            *///?} else if >=1.20 {
+            DrawContext context,
+            //?} else {
+            /*LegacyDrawContext context,
+            *///?}
+            String value, int leftX, int topY, int maximumWidth, float scale, int color
+    ) {
+        if (!ready || value.isEmpty()) return;
+        String fitted = fitLine(value, maximumWidth / scale, codePoint -> glyph(atlas, codePoint).advance);
+        if (!fitted.isEmpty()) draw(context, fitted, leftX, topY, scale, 0, color);
+    }
+
+    static String fitLine(String value, double maximumWidth, IntToDoubleFunction advance) {
+        double ellipsisWidth = 3 * advance.applyAsDouble('.');
+        double width = 0;
+        int prefixWithEllipsis = 0;
+        for (int index = 0; index < value.length();) {
+            int codePoint = value.codePointAt(index);
+            width += advance.applyAsDouble(codePoint);
+            if (width > maximumWidth) {
+                return ellipsisWidth <= maximumWidth
+                        ? value.substring(0, prefixWithEllipsis) + "..."
+                        : value.substring(0, index);
+            }
+            index += Character.charCount(codePoint);
+            if (width + ellipsisWidth <= maximumWidth) prefixWithEllipsis = index;
+        }
+        return value;
     }
 
     /** Uses the existing 160px timer artwork at the same logical size as the 40px font. */

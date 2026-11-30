@@ -52,31 +52,27 @@ public final class AppearanceScreen extends Screen {
         int x = layout.controlX(), y = layout.firstControlY(), controlWidth = layout.controlWidth();
         button(x, y, controlWidth, "stone", () -> {
             var values = AppearanceSettings.Stone.values();
-            draft = new AppearanceSettings(values[(draft.stone().ordinal() + 1) % values.length], draft.font(), draft.metal(), draft.position());
+            draft = new AppearanceSettings(values[(draft.stone().ordinal() + 1) % values.length],
+                    draft.font(), draft.metal(), draft.position(), draft.showLoadingLog());
         });
         button(x, y + 24, controlWidth, "font", () -> {
             var values = AppearanceSettings.Typeface.values();
-            draft = new AppearanceSettings(draft.stone(), values[(draft.font().ordinal() + 1) % values.length], draft.metal(), draft.position());
+            draft = new AppearanceSettings(draft.stone(), values[(draft.font().ordinal() + 1) % values.length],
+                    draft.metal(), draft.position(), draft.showLoadingLog());
         });
         int halfWidth = (controlWidth - 4) / 2;
         button(x, y + 48, halfWidth, "metal", () -> {
             var values = AppearanceSettings.Metal.values();
-            draft = new AppearanceSettings(draft.stone(), draft.font(), values[(draft.metal().ordinal() + 1) % values.length], draft.position());
+            draft = new AppearanceSettings(draft.stone(), draft.font(),
+                    values[(draft.metal().ordinal() + 1) % values.length], draft.position(), draft.showLoadingLog());
         });
-        button(x + halfWidth + 4, y + 48, controlWidth - halfWidth - 4, "log", () -> {
-            var log = new LiveLogScreen(this);
-            //? if >=26.2 {
-            /*minecraft.gui.setScreen(log);
-            *///?} else if >=26.1 {
-            /*minecraft.setScreen(log);
-            *///?} else {
-            client.setScreen(log);
-            //?}
-        });
+        button(x + halfWidth + 4, y + 48, controlWidth - halfWidth - 4, "loading_log",
+                () -> draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
+                        draft.position(), !draft.showLoadingLog()));
         button(x, y + 72, controlWidth, "position", () -> {
             var values = OverlayPosition.values();
             draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
-                    values[(draft.position().ordinal() + 1) % values.length]);
+                    values[(draft.position().ordinal() + 1) % values.length], draft.showLoadingLog());
         });
         int footerWidth = layout.footerWidth();
         button(x, y + 100, footerWidth, "reset", () -> draft = AppearanceSettings.DEFAULT);
@@ -121,6 +117,7 @@ public final class AppearanceScreen extends Screen {
             case "font" -> draft.font().name();
             case "metal" -> draft.metal().name();
             case "position" -> draft.position().name();
+            case "loading_log" -> draft.showLoadingLog() ? "on" : "off";
             default -> null;
         };
         if (key.equals("save") && saveFailed) return t("metrakron.appearance.save_failed");

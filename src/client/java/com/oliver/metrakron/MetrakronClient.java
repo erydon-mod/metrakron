@@ -1,6 +1,8 @@
 package com.oliver.metrakron;
 
+import com.oliver.metrakron.overlay.AppearanceSettings;
 import com.oliver.metrakron.overlay.DesktopOverlayBridge;
+import com.oliver.metrakron.overlay.LatestLogFeed;
 import com.oliver.metrakron.timing.LoadActivity;
 import com.oliver.metrakron.timing.LoadSnapshot;
 import com.oliver.metrakron.timing.LoadStage;
@@ -47,12 +49,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.List;
 
 public final class MetrakronClient implements ClientModInitializer {
     public static final String MOD_ID = "metrakron";
     public static final Logger LOGGER = LoggerFactory.getLogger("ERYDON Metrakron");
 
     private static volatile TimingController timing;
+    private static LatestLogFeed fallbackLog;
+    private static long fallbackLogSequence;
 
     @Override
     public void onInitializeClient() {
@@ -116,7 +121,7 @@ public final class MetrakronClient implements ClientModInitializer {
 
         if (screen instanceof SelectWorldScreen || screen instanceof DisconnectedScreen) {
             if (controller.cancelWorldLoad()) {
-                DesktopOverlayBridge.hide();
+                hidePresentation();
             }
             return;
         }
@@ -135,7 +140,7 @@ public final class MetrakronClient implements ClientModInitializer {
         //?}
         if (pauseScreen) {
             if (controller.observePauseScreenFrame(client)) {
-                DesktopOverlayBridge.hide();
+                hidePresentation();
             } else {
                 controller.noteWorldActivity(LoadActivity.WORLD_FIRST_FRAME);
                 drawAndPublish(context, controller.snapshot(LoadStage.WORLD_FIRST_FRAME));
@@ -158,7 +163,7 @@ public final class MetrakronClient implements ClientModInitializer {
         controller.noteWorldActivity(LoadActivity.WORLD_FIRST_FRAME);
         drawAndPublish(context, controller.snapshot(LoadStage.WORLD_FIRST_FRAME));
         if (controller.observeHudFrame(client)) {
-            DesktopOverlayBridge.hide();
+            hidePresentation();
         }
     }
 
@@ -197,7 +202,7 @@ public final class MetrakronClient implements ClientModInitializer {
 
     public static void finishAtTitleScreen() {
         timing().onTitleScreenRendered();
-        DesktopOverlayBridge.hide();
+        hidePresentation();
     }
 
     public static void quickPlayWorldOpening(String folderName) {
@@ -229,7 +234,7 @@ public final class MetrakronClient implements ClientModInitializer {
         }
         //?}
         if (timing().finishStartupOnReadyScreen()) {
-            DesktopOverlayBridge.hide();
+            hidePresentation();
         }
     }
 
@@ -253,13 +258,42 @@ public final class MetrakronClient implements ClientModInitializer {
         );
     *///?}
         if (desktopOverlayOwnsPresentation) {
+            closeFallbackLog();
             return;
         }
+        List<String> logLines = fallbackLogLines(snapshot);
         //? if <1.20 {
-        /*MetrakronOverlayRenderer.draw(new LegacyDrawContext(context), snapshot);
+        /*MetrakronOverlayRenderer.draw(new LegacyDrawContext(context), snapshot, logLines);
         *///?} else {
-        MetrakronOverlayRenderer.draw(context, snapshot);
+        MetrakronOverlayRenderer.draw(context, snapshot, logLines);
         //?}
+    }
+
+    private static List<String> fallbackLogLines(LoadSnapshot snapshot) {
+        if (!snapshot.active() || !AppearanceSettings.current().showLoadingLog()) {
+            closeFallbackLog();
+            return List.of();
+        }
+        if (fallbackLog == null || fallbackLogSequence != snapshot.sequence()) {
+            closeFallbackLog();
+            Path logFile = FabricLoader.getInstance().getGameDir().resolve("logs").resolve("latest.log");
+            fallbackLog = new LatestLogFeed(logFile);
+            fallbackLogSequence = snapshot.sequence();
+            fallbackLog.start();
+        }
+        return fallbackLog.snapshot().lines();
+    }
+
+    private static void hidePresentation() {
+        closeFallbackLog();
+        DesktopOverlayBridge.hide();
+    }
+
+    private static void closeFallbackLog() {
+        if (fallbackLog != null) {
+            fallbackLog.close();
+            fallbackLog = null;
+        }
     }
 
     //? if >=26.1 {

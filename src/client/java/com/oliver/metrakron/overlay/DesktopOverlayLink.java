@@ -19,13 +19,22 @@ final class DesktopOverlayLink {
     private DesktopOverlayLink() {
     }
 
+    static int panelHeight(boolean showLoadingLog) {
+        return showLoadingLog ? PANEL_HEIGHT + OverlayLayout.LOG_SECTION_HEIGHT : PANEL_HEIGHT;
+    }
+
+    static int timerOffset(boolean showLoadingLog) {
+        return (OverlayLayout.panelWidth(showLoadingLog) - OverlayLayout.PANEL_WIDTH) / 2;
+    }
+
     static boolean isPointerOver(
             int componentX,
             int componentY,
             int componentWidth,
             int componentHeight,
             int logicalLinkLeft,
-            int logicalLinkRight
+            int logicalLinkRight,
+            boolean showLoadingLog
     ) {
         if (componentWidth <= 0
                 || componentHeight <= 0
@@ -33,8 +42,9 @@ final class DesktopOverlayLink {
             return false;
         }
 
-        double logicalX = componentX * OverlayLayout.PANEL_WIDTH / (double) componentWidth;
-        double logicalY = componentY * PANEL_HEIGHT / (double) componentHeight;
+        double logicalX = componentX * OverlayLayout.panelWidth(showLoadingLog) / (double) componentWidth
+                - timerOffset(showLoadingLog);
+        double logicalY = componentY * panelHeight(showLoadingLog) / (double) componentHeight;
         return logicalX >= logicalLinkLeft - LINK_HORIZONTAL_PADDING
                 && logicalX <= logicalLinkRight + LINK_HORIZONTAL_PADDING
                 && logicalY >= LINK_HIT_TOP
@@ -48,7 +58,8 @@ final class DesktopOverlayLink {
             int componentWidth,
             int componentHeight,
             int logicalLinkLeft,
-            int logicalLinkRight
+            int logicalLinkRight,
+            boolean showLoadingLog
     ) {
         return mouseButton == MouseEvent.BUTTON1
                 && isPointerOver(
@@ -57,7 +68,8 @@ final class DesktopOverlayLink {
                         componentWidth,
                         componentHeight,
                         logicalLinkLeft,
-                        logicalLinkRight
+                        logicalLinkRight,
+                        showLoadingLog
                 );
     }
 

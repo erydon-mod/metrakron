@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -66,7 +67,7 @@ public final class DesktopOverlayMain {
 
         ProcessHandle parent = ProcessHandle.of(arguments.parentPid)
                 .orElseThrow(() -> new IllegalStateException("Minecraft parent process is unavailable"));
-        OverlayApplication application = OverlayApplication.create();
+        OverlayApplication application = OverlayApplication.create(arguments.gameLog);
         long lastRevision = Long.MIN_VALUE;
         long lastReportedRevision = Long.MIN_VALUE;
         long lastReportedPaintedRevision = Long.MIN_VALUE;
@@ -93,6 +94,7 @@ public final class DesktopOverlayMain {
                     // Preserve the last complete state if a file replacement is briefly in flight.
                 }
 
+                application.updateLoadingLog();
                 application.repaintIfVisible();
                 long nowNanos = System.nanoTime();
                 HelperStatus helperStatus = application.status(nowNanos);
@@ -168,9 +170,12 @@ public final class DesktopOverlayMain {
     private static final class OverlayApplication {
         private final JWindow window;
         private final OverlayPanel panel;
+        private final Path gameLog;
         private volatile boolean visible;
+        private LatestLogFeed loadingLog;
 
-        private OverlayApplication() {
+        private OverlayApplication(Path gameLog) {
+            this.gameLog = gameLog;
             panel = new OverlayPanel();
             if (!Toolkit.getDefaultToolkit().isAlwaysOnTopSupported()) {
                 throw new IllegalStateException("Always-on-top windows are not supported by this desktop");
@@ -202,9 +207,9 @@ public final class DesktopOverlayMain {
             );
         }
 
-        private static OverlayApplication create() throws Exception {
+        private static OverlayApplication create(Path gameLog) throws Exception {
             OverlayApplication[] result = new OverlayApplication[1];
-            SwingUtilities.invokeAndWait(() -> result[0] = new OverlayApplication());
+            SwingUtilities.invokeAndWait(() -> result[0] = new OverlayApplication(gameLog));
             return result[0];
         }
 
@@ -230,6 +235,26 @@ public final class DesktopOverlayMain {
             }
         }
 
+        private void updateLoadingLog() {
+            if (!visible || !AppearanceSettings.current().showLoadingLog()) {
+                closeLoadingLog();
+                return;
+            }
+            if (loadingLog == null) {
+                loadingLog = new LatestLogFeed(gameLog);
+                loadingLog.start();
+            }
+            panel.loadingLogLines = loadingLog.snapshot().lines();
+        }
+
+        private void closeLoadingLog() {
+            if (loadingLog != null) {
+                loadingLog.close();
+                loadingLog = null;
+                panel.loadingLogLines = List.of();
+            }
+        }
+
         private HelperStatus status(long nowNanos) {
             PanelStatus status = panel.status(nowNanos);
             return new HelperStatus(
@@ -246,6 +271,7 @@ public final class DesktopOverlayMain {
         }
 
         private void close() throws Exception {
+            closeLoadingLog();
             SwingUtilities.invokeAndWait(() -> {
                 window.setVisible(false);
                 window.dispose();
@@ -269,6 +295,7 @@ public final class DesktopOverlayMain {
         private Font cinzel;
         private BitmapCinzelTimer bitmapTimer;
         private static final BufferedImage logoAtlas = loadImage(LogoAnimation.RESOURCE);
+        private volatile List<String> loadingLogLines = List.of();
 
         private void refreshAppearance() {
             AppearanceSettings selected = AppearanceSettings.current();
@@ -312,7 +339,8 @@ public final class DesktopOverlayMain {
                             getWidth(),
                             getHeight(),
                             linkLeft,
-                            linkRight
+                            linkRight,
+                            appearance != null && appearance.showLoadingLog()
                     )) {
                         DesktopOverlayLink.openInBrowser();
                     }
@@ -368,9 +396,12 @@ public final class DesktopOverlayMain {
 
             Graphics2D context = (Graphics2D) graphics.create();
             try {
+                boolean showLoadingLog = appearance.showLoadingLog();
+                int panelWidth = OverlayLayout.panelWidth(showLoadingLog);
+                int panelHeight = DesktopOverlayLink.panelHeight(showLoadingLog);
                 context.scale(
-                        getWidth() / (double) OverlayLayout.PANEL_WIDTH,
-                        getHeight() / (double) DesktopOverlayLink.PANEL_HEIGHT
+                        getWidth() / (double) panelWidth,
+                        getHeight() / (double) panelHeight
                 );
                 context.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
@@ -388,7 +419,11 @@ public final class DesktopOverlayMain {
                         RenderingHints.KEY_INTERPOLATION,
                         RenderingHints.VALUE_INTERPOLATION_BILINEAR
                 );
-                drawPanel(context);
+                drawPanel(context, panelWidth, panelHeight);
+                if (showLoadingLog) {
+                    drawLoadingLog(context, panelWidth);
+                    context.translate(DesktopOverlayLink.timerOffset(true), 0);
+                }
                 LogoAnimation.draw(context, logoAtlas, 34, 6, 148, 44, System.nanoTime());
                 drawCentered(context, renderText.heading, 18 + OverlayLayout.LOGO_HEADER_HEIGHT, 10.5F, 6.0F, new Color(appearance.textColor(), true), true);
                 if (bitmapTimer == null) {
@@ -428,10 +463,7 @@ public final class DesktopOverlayMain {
             }
         }
 
-        private void drawPanel(Graphics2D context) {
-            int width = OverlayLayout.PANEL_WIDTH;
-            int height = DesktopOverlayLink.PANEL_HEIGHT;
-
+        private void drawPanel(Graphics2D context, int width, int height) {
             if (nerium != null) {
                 StoneCrop crop = StoneCrop.fit(nerium.getWidth(), nerium.getHeight(), width, height, appearance.stone());
                 context.drawImage(nerium, 0, 0, width, height,
@@ -441,6 +473,31 @@ public final class DesktopOverlayMain {
                 context.fillRect(0, 0, width, height);
             }
             PolishedFrame.draw(context, width, height, appearance);
+        }
+
+        private void drawLoadingLog(Graphics2D context, int panelWidth) {
+            int inset = OverlayLayout.LOG_INSET;
+            int logWidth = panelWidth - 2 * inset;
+            int logTop = DesktopOverlayLink.PANEL_HEIGHT + OverlayLayout.LOG_TOP_PADDING;
+            context.setColor(new Color(appearance.accentColor(), true));
+            context.drawLine(inset, logTop - 5, panelWidth - inset, logTop - 5);
+            Graphics2D log = (Graphics2D) context.create(inset, logTop, logWidth,
+                    OverlayLayout.LOG_MAX_LINES * OverlayLayout.LOG_LINE_HEIGHT);
+            try {
+                log.setFont(cinzel.deriveFont(Font.PLAIN, 8.0F));
+                Color shadow = new Color(appearance.shadowColor(), true);
+                Color text = new Color(appearance.textColor(), true);
+                int baseline = OverlayLayout.LOG_LINE_HEIGHT - 2;
+                for (String line : loadingLogLines) {
+                    log.setColor(shadow);
+                    log.drawString(line, 0.5F, baseline + 0.5F);
+                    log.setColor(text);
+                    log.drawString(line, 0, baseline);
+                    baseline += OverlayLayout.LOG_LINE_HEIGHT;
+                }
+            } finally {
+                log.dispose();
+            }
         }
 
         private void drawLink(Graphics2D context) {
@@ -484,7 +541,8 @@ public final class DesktopOverlayMain {
                     getWidth(),
                     getHeight(),
                     linkLeft,
-                    linkRight
+                    linkRight,
+                    appearance != null && appearance.showLoadingLog()
             ));
         }
 
@@ -595,6 +653,7 @@ public final class DesktopOverlayMain {
     private record Arguments(
             Path stateFile,
             Path statusFile,
+            Path gameLog,
             long parentPid,
             String sessionId
     ) {
@@ -609,6 +668,7 @@ public final class DesktopOverlayMain {
             return new Arguments(
                     Path.of(required(values, "--state")),
                     Path.of(required(values, "--status")),
+                    Path.of(required(values, "--game-log")),
                     Long.parseLong(required(values, "--parent")),
                     required(values, "--session")
             );

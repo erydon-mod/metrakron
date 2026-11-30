@@ -31,6 +31,7 @@ import net.minecraft.util.Identifier;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 public final class MetrakronOverlayRenderer {
     private static final String NERIUM_RESOURCE = "/assets/metrakron/textures/gui/nerium_panel.png";
@@ -44,8 +45,9 @@ public final class MetrakronOverlayRenderer {
             MetrakronClient.MOD_ID,
             "dynamic/nerium_panel"
     );
-    private static final int PANEL_SHADE = 0x9A000000;
-    private static final int TEXT = 0xFFF7F0E4;
+    private static final int LOG_BACKGROUND = 0xF0181511;
+    private static final int LOG_TEXT = 0xFFF7F0E4;
+    private static final float LOG_TEXT_SCALE = 0.18F;
     private static final int TIMER = 0xFFFFC65A;
     private static final int DETAIL = 0xFFD7C8B2;
     private static final int MAX_INITIALIZATION_ATTEMPTS = 5;
@@ -61,11 +63,11 @@ public final class MetrakronOverlayRenderer {
     }
 
     //? if >=26.1 {
-    /*public static void draw(GuiGraphicsExtractor context, LoadSnapshot snapshot) {
+    /*public static void draw(GuiGraphicsExtractor context, LoadSnapshot snapshot, List<String> logLines) {
     *///?} else if >=1.20 {
-    public static void draw(DrawContext context, LoadSnapshot snapshot) {
+    public static void draw(DrawContext context, LoadSnapshot snapshot, List<String> logLines) {
     //?} else {
-    /*public static void draw(LegacyDrawContext context, LoadSnapshot snapshot) {
+    /*public static void draw(LegacyDrawContext context, LoadSnapshot snapshot, List<String> logLines) {
     *///?}
         if (!snapshot.active()) {
             return;
@@ -84,23 +86,35 @@ public final class MetrakronOverlayRenderer {
             return;
         }
 
-        int width = Math.min(OverlayLayout.PANEL_WIDTH, screenWidth - OverlayLayout.MARGIN * 2);
-        boolean branded = screenHeight >= OverlayLayout.PANEL_HEIGHT + OverlayLayout.MARGIN * 2;
-        int height = branded ? OverlayLayout.PANEL_HEIGHT : OverlayLayout.CONTENT_HEIGHT;
-        var bounds = AppearanceSettings.current().position().place(screenWidth, screenHeight,
-                width, height, OverlayLayout.MARGIN);
-        if (branded) drawAt(context, snapshot, bounds.x(), bounds.y(), width);
-        else drawPreviewAt(context, snapshot, bounds.x(), bounds.y(), width);
-    }
-
-    //? if >=26.1 {
-    /*public static void drawAt(GuiGraphicsExtractor context, LoadSnapshot snapshot, int x, int y, int width) {
-    *///?} else if >=1.20 {
-    public static void drawAt(DrawContext context, LoadSnapshot snapshot, int x, int y, int width) {
-    //?} else {
-    /*public static void drawAt(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width) {
-    *///?}
-        drawContent(context, snapshot, x, y, width, true);
+        AppearanceSettings style = AppearanceSettings.current();
+        int availableHeight = screenHeight - OverlayLayout.MARGIN * 2;
+        int logPadding = OverlayLayout.LOG_TOP_PADDING + OverlayLayout.LOG_BOTTOM_PADDING;
+        int minimumLogHeight = logPadding + OverlayLayout.LOG_LINE_HEIGHT;
+        boolean branded = availableHeight >= OverlayLayout.PANEL_HEIGHT
+                + (style.showLoadingLog() ? minimumLogHeight : 0);
+        int timerHeight = branded ? OverlayLayout.PANEL_HEIGHT : OverlayLayout.CONTENT_HEIGHT;
+        int logRows = style.showLoadingLog()
+                ? Math.min(OverlayLayout.LOG_MAX_LINES,
+                        Math.max(0, availableHeight - timerHeight - logPadding) / OverlayLayout.LOG_LINE_HEIGHT)
+                : 0;
+        int preferredWidth = logRows > 0 ? OverlayLayout.LOG_PANEL_WIDTH : OverlayLayout.PANEL_WIDTH;
+        int width = Math.min(preferredWidth, screenWidth - OverlayLayout.MARGIN * 2);
+        int height = timerHeight + (logRows > 0 ? logPadding + logRows * OverlayLayout.LOG_LINE_HEIGHT : 0);
+        var bounds = style.position().place(screenWidth, screenHeight, width, height, OverlayLayout.MARGIN);
+        drawContent(context, snapshot, bounds.x(), bounds.y(), width, height, branded);
+        if (logRows > 0) {
+            int left = bounds.x() + OverlayLayout.LOG_INSET;
+            int top = bounds.y() + timerHeight + OverlayLayout.LOG_TOP_PADDING;
+            int logWidth = width - OverlayLayout.LOG_INSET * 2;
+            context.fill(left - 4, top - 4, left + logWidth + 4,
+                    top + logRows * OverlayLayout.LOG_LINE_HEIGHT + 4, LOG_BACKGROUND);
+            int first = Math.max(0, logLines.size() - logRows);
+            for (int i = first; i < logLines.size(); i++) {
+                BitmapCinzelFont.drawLeftFitted(context, logLines.get(i), left,
+                        top + (i - first) * OverlayLayout.LOG_LINE_HEIGHT,
+                        logWidth, LOG_TEXT_SCALE, LOG_TEXT);
+            }
+        }
     }
 
     //? if >=26.1 {
@@ -110,19 +124,19 @@ public final class MetrakronOverlayRenderer {
     //?} else {
     /*public static void drawPreviewAt(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width) {
     *///?}
-        drawContent(context, snapshot, x, y, width, false);
+        drawContent(context, snapshot, x, y, width, OverlayLayout.CONTENT_HEIGHT, false);
     }
 
     //? if >=26.1 {
-    /*private static void drawContent(GuiGraphicsExtractor context, LoadSnapshot snapshot, int x, int y, int width, boolean branded) {
+    /*private static void drawContent(GuiGraphicsExtractor context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
     *///?} else if >=1.20 {
-    private static void drawContent(DrawContext context, LoadSnapshot snapshot, int x, int y, int width, boolean branded) {
+    private static void drawContent(DrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
     //?} else {
-    /*private static void drawContent(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width, boolean branded) {
+    /*private static void drawContent(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
     *///?}
         ensureInitialized();
         AppearanceSettings style = AppearanceSettings.current();
-        drawRecessedPanel(context, x, y, width, branded ? OverlayLayout.PANEL_HEIGHT : OverlayLayout.CONTENT_HEIGHT);
+        drawRecessedPanel(context, x, y, width, height);
         if (branded) {
             PortoriumLogo.drawLoading(context, x + width / 2, y + 6, Math.min(148, width - 20));
             y += OverlayLayout.LOGO_HEADER_HEIGHT;
@@ -133,7 +147,9 @@ public final class MetrakronOverlayRenderer {
         }
 
         int centerX = x + width / 2;
-        int textWidth = width - 20;
+        int timerWidth = Math.min(width, OverlayLayout.PANEL_WIDTH);
+        int timerLeft = centerX - timerWidth / 2;
+        int textWidth = timerWidth - 20;
         BitmapCinzelFont.drawCentered(
                 context,
                 OverlayCopy.heading(snapshot),
@@ -169,7 +185,7 @@ public final class MetrakronOverlayRenderer {
                 style.textColor(),
                 true
         );
-        CountdownBar.draw(context::fill, x + 12, y + 56, width - 24, snapshot.elapsedMillis(), snapshot.averageMillis(), style);
+        CountdownBar.draw(context::fill, timerLeft + 12, y + 56, timerWidth - 24, snapshot.elapsedMillis(), snapshot.averageMillis(), style);
     }
 
     //? if >=26.1 {

@@ -1,4 +1,4 @@
-package com.oliver.metrakron.ui;
+package com.oliver.metrakron.overlay;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -58,7 +58,7 @@ class LatestLogFeedTest {
             assertEquals(List.of("start", "mod says 日"), feed.snapshot().lines());
             Files.writeString(log, "\n\tstack frame\n\nend", StandardOpenOption.APPEND);
             feed.refresh();
-            assertEquals(List.of("start", "mod says 日", "\tstack frame", "", "end"), feed.snapshot().lines());
+            assertEquals(List.of("start", "mod says 日", "\tstack frame", "end"), feed.snapshot().lines());
         }
     }
 
@@ -72,7 +72,7 @@ class LatestLogFeedTest {
             assertEquals("end", feed.snapshot().lines().get(2));
             assertEquals(LatestLogFeed.MAX_LINE_CHARS, feed.snapshot().lines().get(1).length());
             assertTrue(feed.snapshot().lines().get(1).contains("…"));
-            Files.writeString(log, "older\n".repeat(2 * LatestLogFeed.MAX_LINES) + "last");
+            Files.writeString(log, "older\n\n  \n".repeat(2 * LatestLogFeed.MAX_LINES) + "last");
             feed.refresh();
             assertEquals(LatestLogFeed.MAX_LINES, feed.snapshot().lines().size());
             assertEquals("last", feed.snapshot().lines().get(LatestLogFeed.MAX_LINES - 1));

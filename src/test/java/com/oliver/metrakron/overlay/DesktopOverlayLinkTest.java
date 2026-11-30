@@ -20,7 +20,8 @@ class DesktopOverlayLinkTest {
                 OverlayLayout.PANEL_WIDTH,
                 DesktopOverlayLink.PANEL_HEIGHT,
                 LINK_LEFT,
-                LINK_RIGHT
+                LINK_RIGHT,
+                false
         ));
         assertFalse(DesktopOverlayLink.isActivation(
                 MouseEvent.BUTTON3,
@@ -29,7 +30,8 @@ class DesktopOverlayLinkTest {
                 OverlayLayout.PANEL_WIDTH,
                 DesktopOverlayLink.PANEL_HEIGHT,
                 LINK_LEFT,
-                LINK_RIGHT
+                LINK_RIGHT,
+                false
         ));
         assertFalse(DesktopOverlayLink.isActivation(
                 MouseEvent.BUTTON1,
@@ -38,7 +40,8 @@ class DesktopOverlayLinkTest {
                 OverlayLayout.PANEL_WIDTH,
                 DesktopOverlayLink.PANEL_HEIGHT,
                 LINK_LEFT,
-                LINK_RIGHT
+                LINK_RIGHT,
+                false
         ));
     }
 
@@ -50,7 +53,8 @@ class DesktopOverlayLinkTest {
                 OverlayLayout.PANEL_WIDTH * 2,
                 DesktopOverlayLink.PANEL_HEIGHT * 2,
                 LINK_LEFT,
-                LINK_RIGHT
+                LINK_RIGHT,
+                false
         ));
         assertFalse(DesktopOverlayLink.isPointerOver(
                 60,
@@ -58,8 +62,21 @@ class DesktopOverlayLinkTest {
                 OverlayLayout.PANEL_WIDTH * 2,
                 DesktopOverlayLink.PANEL_HEIGHT * 2,
                 LINK_LEFT,
-                LINK_RIGHT
+                LINK_RIGHT,
+                false
         ));
+    }
+
+    @Test
+    void logRowsDoNotExtendTheWebsiteLinkHitArea() {
+        int width = OverlayLayout.LOG_PANEL_WIDTH * 2;
+        int height = DesktopOverlayLink.panelHeight(true) * 2;
+        int centerX = width / 2;
+        int linkY = DesktopOverlayLink.LINK_BASELINE * 2;
+        assertTrue(DesktopOverlayLink.isPointerOver(centerX, linkY, width, height, LINK_LEFT, LINK_RIGHT, true));
+        assertFalse(DesktopOverlayLink.isPointerOver(216, linkY, width, height, LINK_LEFT, LINK_RIGHT, true));
+        assertFalse(DesktopOverlayLink.isPointerOver(centerX, (DesktopOverlayLink.PANEL_HEIGHT + 10) * 2,
+                width, height, LINK_LEFT, LINK_RIGHT, true));
     }
 
     @Test
