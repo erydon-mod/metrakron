@@ -52,7 +52,7 @@ Source and issue tracking are public at
 
 ## Install
 
-Install `metrakron-fabric-universal-1.1.2.jar` and the matching Fabric API for
+Install `metrakron-fabric-universal-1.1.3.jar` and the matching Fabric API for
 the game version. Do not install one of the internal adapter JARs separately.
 Metrakron follows the minimum Loader version already required by that Fabric
 API instead of forcing every older modpack onto the newest Loader.
@@ -180,7 +180,7 @@ build the universal download and audit its metadata, nested hashes, resources,
 bytecode, and deterministic ZIP layout. Set `-Pmetrakron.python=<command>` if
 Python 3 is not available as the platform's normal `python` or `python3`
 command. The result is written to
-`build/libs/metrakron-fabric-universal-1.1.2.jar`.
+`build/libs/metrakron-fabric-universal-1.1.3.jar`.
 
 To regenerate the runtime animation, install Pillow and run
 `python tools/import_logo_animation.py --frames-dir <lossless-metrakron-logo-frames>`.
