@@ -8,6 +8,8 @@ public final class OverlayLayout {
     public static final int MARGIN = 6;
     public static final int LOG_PANEL_WIDTH = 420;
     public static final int LOG_INSET = 12;
+    public static final int LOG_BOX_PADDING = 4;
+    public static final int LOG_BACKGROUND = 0xFF000000;
     public static final int LOG_TOP_PADDING = 8;
     public static final int LOG_LINE_HEIGHT = 10;
     public static final int LOG_BOTTOM_PADDING = 8;

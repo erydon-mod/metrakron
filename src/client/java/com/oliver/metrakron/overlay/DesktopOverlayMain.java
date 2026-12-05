@@ -173,6 +173,7 @@ public final class DesktopOverlayMain {
         private final Path gameLog;
         private volatile boolean visible;
         private LatestLogFeed loadingLog;
+        private LatestLogFeed.Snapshot displayedLogSnapshot;
 
         private OverlayApplication(Path gameLog) {
             this.gameLog = gameLog;
@@ -244,13 +245,18 @@ public final class DesktopOverlayMain {
                 loadingLog = new LatestLogFeed(gameLog);
                 loadingLog.start();
             }
-            panel.loadingLogLines = loadingLog.snapshot().lines();
+            LatestLogFeed.Snapshot snapshot = loadingLog.snapshot();
+            if (snapshot != displayedLogSnapshot) {
+                displayedLogSnapshot = snapshot;
+                panel.loadingLogLines = snapshot.displayLines(OverlayLayout.LOG_MAX_LINES);
+            }
         }
 
         private void closeLoadingLog() {
             if (loadingLog != null) {
                 loadingLog.close();
                 loadingLog = null;
+                displayedLogSnapshot = null;
                 panel.loadingLogLines = List.of();
             }
         }
@@ -289,13 +295,14 @@ public final class DesktopOverlayMain {
         private static final Color DETAIL = new Color(0xD7C8B2);
         private static final Color LINK = new Color(0xE2A12A);
         private static final Color LINK_HOVER = new Color(0xFFD474);
+        private static final Color LOG_BACKGROUND = new Color(OverlayLayout.LOG_BACKGROUND, true);
 
         private AppearanceSettings appearance;
         private BufferedImage nerium;
         private Font cinzel;
         private BitmapCinzelTimer bitmapTimer;
         private static final BufferedImage logoAtlas = loadImage(LogoAnimation.RESOURCE);
-        private volatile List<String> loadingLogLines = List.of();
+        private volatile List<LoadingLogLine> loadingLogLines = List.of();
 
         private void refreshAppearance() {
             AppearanceSettings selected = AppearanceSettings.current();
@@ -479,20 +486,19 @@ public final class DesktopOverlayMain {
             int inset = OverlayLayout.LOG_INSET;
             int logWidth = panelWidth - 2 * inset;
             int logTop = DesktopOverlayLink.PANEL_HEIGHT + OverlayLayout.LOG_TOP_PADDING;
+            int logHeight = OverlayLayout.LOG_MAX_LINES * OverlayLayout.LOG_LINE_HEIGHT;
+            int padding = OverlayLayout.LOG_BOX_PADDING;
             context.setColor(new Color(appearance.accentColor(), true));
-            context.drawLine(inset, logTop - 5, panelWidth - inset, logTop - 5);
-            Graphics2D log = (Graphics2D) context.create(inset, logTop, logWidth,
-                    OverlayLayout.LOG_MAX_LINES * OverlayLayout.LOG_LINE_HEIGHT);
+            context.drawLine(inset, logTop - padding - 1, panelWidth - inset, logTop - padding - 1);
+            context.setColor(LOG_BACKGROUND);
+            context.fillRect(inset - padding, logTop - padding, logWidth + 2 * padding, logHeight + 2 * padding);
+            Graphics2D log = (Graphics2D) context.create(inset, logTop, logWidth, logHeight);
             try {
                 log.setFont(cinzel.deriveFont(Font.PLAIN, 8.0F));
-                Color shadow = new Color(appearance.shadowColor(), true);
-                Color text = new Color(appearance.textColor(), true);
                 int baseline = OverlayLayout.LOG_LINE_HEIGHT - 2;
-                for (String line : loadingLogLines) {
-                    log.setColor(shadow);
-                    log.drawString(line, 0.5F, baseline + 0.5F);
-                    log.setColor(text);
-                    log.drawString(line, 0, baseline);
+                for (LoadingLogLine line : loadingLogLines) {
+                    log.setColor(new Color(line.severity().argb(), true));
+                    log.drawString(line.text(), 0, baseline);
                     baseline += OverlayLayout.LOG_LINE_HEIGHT;
                 }
             } finally {

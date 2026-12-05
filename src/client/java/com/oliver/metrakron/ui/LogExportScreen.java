@@ -1,0 +1,179 @@
+package com.oliver.metrakron.ui;
+
+import com.oliver.metrakron.MetrakronClient;
+import com.oliver.metrakron.overlay.LogExport;
+import com.oliver.metrakron.overlay.LogExport.Selection;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+
+//? if >=26.1 {
+/*import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+*///?} else {
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
+//? if >=1.20 {
+import net.minecraft.client.gui.DrawContext;
+//?} else {
+/*import net.minecraft.client.util.math.MatrixStack;
+*///?}
+//? if <1.19 {
+/*import net.minecraft.text.TranslatableText;
+*///?}
+//?}
+
+final class LogExportScreen extends Screen {
+    private static final int MAX_WIDTH = 284;
+    private static final int CONTENT_HEIGHT = 138;
+    private static final int LINE_HEIGHT = 10;
+
+    private final Screen parent;
+    private final List<Runnable> refreshButtons = new ArrayList<>();
+    private CompletableFuture<ExportResult> pending;
+    private String status = "source";
+    private String relativeFile;
+    private int left;
+    private int top;
+    private int contentWidth;
+
+    private record ExportResult(String relativeFile, boolean empty) {}
+
+    LogExportScreen(Screen parent) {
+        super(label("title"));
+        this.parent = parent;
+    }
+
+    @Override protected void init() {
+        refreshButtons.clear();
+        contentWidth = Math.max(1, Math.min(MAX_WIDTH, width - 24));
+        left = (width - contentWidth) / 2;
+        top = Math.max(4, (height - CONTENT_HEIGHT) / 2);
+        int firstWidth = (contentWidth - 6) / 2;
+        int secondX = left + firstWidth + 6;
+        int secondWidth = contentWidth - firstWidth - 6;
+        button(left, top + 24, firstWidth, "warnings", () -> export(Selection.WARNINGS));
+        button(secondX, top + 24, secondWidth, "errors", () -> export(Selection.ERRORS));
+        button(left, top + 48, firstWidth, "both", () -> export(Selection.BOTH));
+        button(secondX, top + 48, secondWidth, "back", this::leave);
+        refreshButtons.forEach(Runnable::run);
+    }
+
+    private void button(int x, int y, int width, String key, Runnable action) {
+        //? if >=26.1 {
+        /*var widget = addRenderableWidget(Button.builder(label(key), b -> action.run())
+                .bounds(x, y, width, 20).build());
+        *///?} else if >=1.19.3 {
+        var widget = addDrawableChild(ButtonWidget.builder(label(key), b -> action.run())
+                .dimensions(x, y, width, 20).build());
+        //?} else {
+        /*var widget = addDrawableChild(new ButtonWidget(x, y, width, 20, label(key), b -> action.run()));
+        *///?}
+        refreshButtons.add(() -> widget.active = pending == null);
+    }
+
+    private void export(Selection selection) {
+        if (pending != null) return;
+        var gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+        pending = CompletableFuture.supplyAsync(() -> {
+            try {
+                var file = LogExport.write(gameDir, selection);
+                return new ExportResult(gameDir.relativize(file.toAbsolutePath().normalize())
+                        .toString().replace('\\', '/'), Files.size(file) == 0);
+            } catch (IOException failure) {
+                throw new CompletionException(failure);
+            }
+        });
+        status = "writing";
+        relativeFile = null;
+        refreshButtons.forEach(Runnable::run);
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (pending == null || !pending.isDone()) return;
+        try {
+            var result = pending.join();
+            status = result.empty() ? "empty" : "saved";
+            relativeFile = result.relativeFile();
+        } catch (CompletionException failure) {
+            var cause = failure.getCause();
+            status = cause instanceof NoSuchFileException ? "source_missing" : "failed";
+            MetrakronClient.LOGGER.warn("Unable to export the Metrakron loading log", cause);
+        }
+        pending = null;
+        refreshButtons.forEach(Runnable::run);
+    }
+
+    //? if >=26.1 {
+    /*private static Component label(String key, Object... args) {
+        return Component.translatable("metrakron.log_export." + key, args);
+    }
+    *///?} else {
+    private static Text label(String key, Object... args) {
+        //? if >=1.19 {
+        return Text.translatable("metrakron.log_export." + key, args);
+        //?} else {
+        /*return new TranslatableText("metrakron.log_export." + key, args);
+        *///?}
+    }
+    //?}
+
+    //? if >=26.1 {
+    /*@Override public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, width, height, 0xFF111315);
+        super.extractRenderState(context, mouseX, mouseY, delta);
+        context.text(font, title, left, top + 6, 0xFFF1DEBB, false);
+    *///?} else if >=1.20 {
+    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.fill(0, 0, width, height, 0xFF111315);
+        super.render(context, mouseX, mouseY, delta);
+        context.drawText(textRenderer, title, left, top + 6, 0xFFF1DEBB, false);
+    //?} else {
+    /*@Override public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
+        fill(matrices, 0, 0, width, height, 0xFF111315);
+        super.render(matrices, mouseX, mouseY, delta);
+        textRenderer.draw(matrices, title, left, top + 6, 0xFFF1DEBB);
+    *///?}
+        var result = relativeFile == null ? label(status) : label(status, relativeFile);
+        int y = top + 80;
+        //? if >=26.1 {
+        /*for (var line : font.split(result, contentWidth)) {
+            context.text(font, line, left, y, 0xFFEEEEEE, false);
+        *///?} else if >=1.20 {
+        for (var line : textRenderer.wrapLines(result, contentWidth)) {
+            context.drawText(textRenderer, line, left, y, 0xFFEEEEEE, false);
+        //?} else {
+        /*for (var line : textRenderer.wrapLines(result, contentWidth)) {
+            textRenderer.draw(matrices, line, left, y, 0xFFEEEEEE);
+        *///?}
+            y += LINE_HEIGHT;
+        }
+    }
+
+    //? if >=26.1 {
+    /*@Override public void onClose() { leave(); }
+    *///?} else {
+    @Override public void close() { leave(); }
+    //?}
+
+    private void leave() {
+        if (pending != null) return;
+        //? if >=26.2 {
+        /*minecraft.gui.setScreen(parent);
+        *///?} else if >=26.1 {
+        /*minecraft.setScreen(parent);
+        *///?} else {
+        client.setScreen(parent);
+        //?}
+    }
+}

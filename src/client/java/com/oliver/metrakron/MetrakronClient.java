@@ -49,7 +49,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
-import java.util.List;
 
 public final class MetrakronClient implements ClientModInitializer {
     public static final String MOD_ID = "metrakron";
@@ -261,18 +260,18 @@ public final class MetrakronClient implements ClientModInitializer {
             closeFallbackLog();
             return;
         }
-        List<String> logLines = fallbackLogLines(snapshot);
+        LatestLogFeed.Snapshot logSnapshot = fallbackLogSnapshot(snapshot);
         //? if <1.20 {
-        /*MetrakronOverlayRenderer.draw(new LegacyDrawContext(context), snapshot, logLines);
+        /*MetrakronOverlayRenderer.draw(new LegacyDrawContext(context), snapshot, logSnapshot);
         *///?} else {
-        MetrakronOverlayRenderer.draw(context, snapshot, logLines);
+        MetrakronOverlayRenderer.draw(context, snapshot, logSnapshot);
         //?}
     }
 
-    private static List<String> fallbackLogLines(LoadSnapshot snapshot) {
+    private static LatestLogFeed.Snapshot fallbackLogSnapshot(LoadSnapshot snapshot) {
         if (!snapshot.active() || !AppearanceSettings.current().showLoadingLog()) {
             closeFallbackLog();
-            return List.of();
+            return null;
         }
         if (fallbackLog == null || fallbackLogSequence != snapshot.sequence()) {
             closeFallbackLog();
@@ -281,7 +280,7 @@ public final class MetrakronClient implements ClientModInitializer {
             fallbackLogSequence = snapshot.sequence();
             fallbackLog.start();
         }
-        return fallbackLog.snapshot().lines();
+        return fallbackLog.snapshot();
     }
 
     private static void hidePresentation() {

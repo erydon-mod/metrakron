@@ -11,7 +11,11 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -20,15 +24,34 @@ import java.util.concurrent.TimeUnit;
 public final class LatestLogFeed implements AutoCloseable {
     static final int MAX_BYTES = 128 * 1024;
     public static final int MAX_LINES = 20;
+    private static final int MAX_PINNED_ERRORS = 5;
     static final int MAX_LINE_CHARS = 512;
     public enum State { WAITING, READY, UNAVAILABLE }
-    public record Snapshot(State state, List<String> lines) {}
+    public record Snapshot(State state, List<LoadingLogLine> recent, List<LoadingLogLine> errors) {
+        public List<LoadingLogLine> displayLines(int limit) {
+            if (limit <= 0) return List.of();
+            int pinnedRows = Math.min(errors.size(), Math.max(1, limit / 4));
+            int recentRows = Math.min(recent.size(), limit - pinnedRows);
+            var live = recent.subList(recent.size() - recentRows, recent.size());
+            if (pinnedRows == 0) return live;
+            var rows = new ArrayList<LoadingLogLine>(pinnedRows + recentRows);
+            rows.addAll(errors.subList(errors.size() - pinnedRows, errors.size()));
+            rows.addAll(live);
+            return List.copyOf(rows);
+        }
+    }
 
     private final Path path;
     private final ScheduledExecutorService executor;
-    private volatile Snapshot snapshot = new Snapshot(State.WAITING, List.of());
+    private volatile Snapshot snapshot = new Snapshot(State.WAITING, List.of(), List.of());
+    private final Deque<LoadingLogLine> errors = new ArrayDeque<>(MAX_PINNED_ERRORS);
+    private final byte[] linePrefix = new byte[MAX_LINE_CHARS * 4];
+    private final ByteBuffer scanBuffer = ByteBuffer.allocate(32 * 1024);
     private ByteBuffer lastRead;
     private long lastOffset;
+    private Object lastFileKey;
+    private long scannedThrough;
+    private int prefixLength;
 
     public LatestLogFeed(Path path) {
         this.path = path;
@@ -62,10 +85,13 @@ public final class LatestLogFeed implements AutoCloseable {
                 var data = ByteBuffer.allocate((int) (end - readFrom));
                 while (data.hasRemaining() && channel.read(data) > 0) { }
                 data.flip();
-                // Size and mtime can both survive a rewrite or replacement.
-                if (start == lastOffset && data.equals(lastRead)) return;
+                Object fileKey = attributes.fileKey();
+                if (!continuesLog(fileKey, readFrom, data)) resetErrors();
+                else if (readFrom == lastOffset && data.equals(lastRead)) return;
+                scanErrors(channel, readFrom, data.asReadOnlyBuffer());
                 lastRead = data.asReadOnlyBuffer();
-                lastOffset = start;
+                lastOffset = readFrom;
+                lastFileKey = fileKey;
                 boolean boundary = start == 0 || (data.hasRemaining() && data.get() == '\n');
                 if (!boundary) {
                     while (data.hasRemaining() && (data.get(data.position()) & 0xC0) == 0x80) data.get();
@@ -81,15 +107,71 @@ public final class LatestLogFeed implements AutoCloseable {
                     text = newline >= 0 && newline < text.length() - 1
                             ? text.substring(newline + 1) : "…" + text;
                 }
-                List<String> lines = text.lines().filter(line -> !line.isBlank()).toList();
-                snapshot = new Snapshot(State.READY, lines.subList(Math.max(0, lines.size() - MAX_LINES), lines.size())
-                        .stream().map(LatestLogFeed::limitLine).toList());
+                snapshot = new Snapshot(State.READY, recentRows(text), List.copyOf(errors));
             }
         } catch (NoSuchFileException missing) {
             setUnavailable(State.WAITING);
         } catch (IOException | SecurityException unavailable) {
             setUnavailable(State.UNAVAILABLE);
         }
+    }
+
+    private boolean continuesLog(Object fileKey, long offset, ByteBuffer data) {
+        if (lastRead == null || !Objects.equals(lastFileKey, fileKey)
+                || offset + data.remaining() < lastOffset + lastRead.remaining()) return false;
+        long start = Math.max(offset, lastOffset);
+        long end = lastOffset + lastRead.remaining();
+        if (start >= end) return true;
+        int count = (int) (end - start);
+        return data.slice((int) (start - offset), count)
+                .equals(lastRead.slice((int) (start - lastOffset), count));
+    }
+
+    private void scanErrors(FileChannel channel, long offset, ByteBuffer tail) throws IOException {
+        // Scan each byte once for pinned errors, including bursts older than the live tail.
+        while (scannedThrough < offset) {
+            scanBuffer.clear();
+            scanBuffer.limit((int) Math.min(scanBuffer.capacity(), offset - scannedThrough));
+            if (channel.read(scanBuffer, scannedThrough) <= 0) throw new IOException("Log changed while reading");
+            scanErrors(scanBuffer.flip());
+        }
+        tail.position((int) (scannedThrough - offset));
+        scanErrors(tail);
+    }
+
+    private void scanErrors(ByteBuffer data) {
+        scannedThrough += data.remaining();
+        while (data.hasRemaining()) {
+            byte next = data.get();
+            if (next == '\n') {
+                if (prefixLength > 0 && linePrefix[0] == '[') {
+                    int length = linePrefix[prefixLength - 1] == '\r' ? prefixLength - 1 : prefixLength;
+                    String line = new String(linePrefix, 0, length, StandardCharsets.UTF_8);
+                    if (LogSeverity.headerLevel(line).orElse(LogSeverity.NORMAL) == LogSeverity.ERROR) {
+                        if (errors.size() == MAX_PINNED_ERRORS) errors.removeFirst();
+                        errors.addLast(new LoadingLogLine(limitLine(line), LogSeverity.ERROR));
+                    }
+                }
+                prefixLength = 0;
+            } else if (prefixLength < linePrefix.length) {
+                linePrefix[prefixLength++] = next;
+            }
+        }
+    }
+
+    private static List<LoadingLogLine> recentRows(String text) {
+        var rows = new ArrayDeque<LoadingLogLine>(MAX_LINES);
+        LogSeverity severity = LogSeverity.NORMAL;
+        var lines = text.lines().iterator();
+        while (lines.hasNext()) {
+            String line = lines.next();
+            severity = LogSeverity.headerLevel(line).orElse(severity);
+            if (!line.isBlank() && severity != LogSeverity.ERROR) {
+                if (rows.size() == MAX_LINES) rows.removeFirst();
+                rows.addLast(new LoadingLogLine(limitLine(line), severity));
+            }
+        }
+        return List.copyOf(rows);
     }
 
     private static String limitLine(String line) {
@@ -102,7 +184,14 @@ public final class LatestLogFeed implements AutoCloseable {
 
     private void setUnavailable(State state) {
         lastRead = null;
-        if (snapshot.state() != state) snapshot = new Snapshot(state, List.of());
+        resetErrors();
+        if (snapshot.state() != state) snapshot = new Snapshot(state, List.of(), List.of());
+    }
+
+    private void resetErrors() {
+        errors.clear();
+        scannedThrough = 0;
+        prefixLength = 0;
     }
 
     @Override public void close() { executor.shutdownNow(); }

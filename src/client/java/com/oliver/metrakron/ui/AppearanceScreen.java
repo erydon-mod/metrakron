@@ -69,11 +69,14 @@ public final class AppearanceScreen extends Screen {
         button(x + halfWidth + 4, y + 48, controlWidth - halfWidth - 4, "loading_log",
                 () -> draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
                         draft.position(), !draft.showLoadingLog()));
-        button(x, y + 72, controlWidth, "position", () -> {
+        int exportWidth = (controlWidth - 4) / 3;
+        int positionWidth = controlWidth - exportWidth - 4;
+        button(x, y + 72, positionWidth, "position", () -> {
             var values = OverlayPosition.values();
             draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
                     values[(draft.position().ordinal() + 1) % values.length], draft.showLoadingLog());
         });
+        button(x + positionWidth + 4, y + 72, exportWidth, "export_log", this::openLogExport);
         int footerWidth = layout.footerWidth();
         button(x, y + 100, footerWidth, "reset", () -> draft = AppearanceSettings.DEFAULT);
         button(x + footerWidth + 6, y + 100, footerWidth, "save", () -> {
@@ -170,6 +173,17 @@ public final class AppearanceScreen extends Screen {
     *///?} else {
     @Override public void close() { leave(); }
     //?}
+    private void openLogExport() {
+        var screen = new LogExportScreen(this);
+        //? if >=26.2 {
+        /*minecraft.gui.setScreen(screen);
+        *///?} else if >=26.1 {
+        /*minecraft.setScreen(screen);
+        *///?} else {
+        client.setScreen(screen);
+        //?}
+    }
+
     private void leave() {
         AppearanceSettings.preview(saved ? draft : original);
         //? if >=26.2 {

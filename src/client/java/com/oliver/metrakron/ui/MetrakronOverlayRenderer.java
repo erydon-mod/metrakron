@@ -4,6 +4,8 @@ import com.oliver.metrakron.MetrakronClient;
 import com.oliver.metrakron.overlay.BronzeFrameStyle;
 import com.oliver.metrakron.overlay.AppearanceSettings;
 import com.oliver.metrakron.overlay.CountdownBar;
+import com.oliver.metrakron.overlay.LatestLogFeed;
+import com.oliver.metrakron.overlay.LoadingLogLine;
 import com.oliver.metrakron.overlay.OverlayClock;
 import com.oliver.metrakron.overlay.OverlayLayout;
 import com.oliver.metrakron.overlay.StoneCrop;
@@ -45,8 +47,6 @@ public final class MetrakronOverlayRenderer {
             MetrakronClient.MOD_ID,
             "dynamic/nerium_panel"
     );
-    private static final int LOG_BACKGROUND = 0xF0181511;
-    private static final int LOG_TEXT = 0xFFF7F0E4;
     private static final float LOG_TEXT_SCALE = 0.18F;
     private static final int TIMER = 0xFFFFC65A;
     private static final int DETAIL = 0xFFD7C8B2;
@@ -58,16 +58,19 @@ public final class MetrakronOverlayRenderer {
     private static long nextInitializationAttemptNanos;
     private static AppearanceSettings loadedAppearance;
     private static int stoneWidth = 1024, stoneHeight = 1024;
+    private static LatestLogFeed.Snapshot displayedLogSnapshot;
+    private static int displayedLogRows;
+    private static List<LoadingLogLine> displayedLogLines = List.of();
 
     private MetrakronOverlayRenderer() {
     }
 
     //? if >=26.1 {
-    /*public static void draw(GuiGraphicsExtractor context, LoadSnapshot snapshot, List<String> logLines) {
+    /*public static void draw(GuiGraphicsExtractor context, LoadSnapshot snapshot, LatestLogFeed.Snapshot logSnapshot) {
     *///?} else if >=1.20 {
-    public static void draw(DrawContext context, LoadSnapshot snapshot, List<String> logLines) {
+    public static void draw(DrawContext context, LoadSnapshot snapshot, LatestLogFeed.Snapshot logSnapshot) {
     //?} else {
-    /*public static void draw(LegacyDrawContext context, LoadSnapshot snapshot, List<String> logLines) {
+    /*public static void draw(LegacyDrawContext context, LoadSnapshot snapshot, LatestLogFeed.Snapshot logSnapshot) {
     *///?}
         if (!snapshot.active()) {
             return;
@@ -102,17 +105,24 @@ public final class MetrakronOverlayRenderer {
         int height = timerHeight + (logRows > 0 ? logPadding + logRows * OverlayLayout.LOG_LINE_HEIGHT : 0);
         var bounds = style.position().place(screenWidth, screenHeight, width, height, OverlayLayout.MARGIN);
         drawContent(context, snapshot, bounds.x(), bounds.y(), width, height, branded);
+        if (logSnapshot != displayedLogSnapshot || logRows != displayedLogRows) {
+            displayedLogSnapshot = logSnapshot;
+            displayedLogRows = logRows;
+            displayedLogLines = logSnapshot == null || logRows == 0 ? List.of() : logSnapshot.displayLines(logRows);
+        }
         if (logRows > 0) {
             int left = bounds.x() + OverlayLayout.LOG_INSET;
             int top = bounds.y() + timerHeight + OverlayLayout.LOG_TOP_PADDING;
             int logWidth = width - OverlayLayout.LOG_INSET * 2;
-            context.fill(left - 4, top - 4, left + logWidth + 4,
-                    top + logRows * OverlayLayout.LOG_LINE_HEIGHT + 4, LOG_BACKGROUND);
-            int first = Math.max(0, logLines.size() - logRows);
-            for (int i = first; i < logLines.size(); i++) {
-                BitmapCinzelFont.drawLeftFitted(context, logLines.get(i), left,
-                        top + (i - first) * OverlayLayout.LOG_LINE_HEIGHT,
-                        logWidth, LOG_TEXT_SCALE, LOG_TEXT);
+            int padding = OverlayLayout.LOG_BOX_PADDING;
+            context.fill(left - padding, top - padding, left + logWidth + padding,
+                    top + logRows * OverlayLayout.LOG_LINE_HEIGHT + padding, OverlayLayout.LOG_BACKGROUND);
+            int row = 0;
+            for (LoadingLogLine line : displayedLogLines) {
+                BitmapCinzelFont.drawLeftFitted(context, line.text(), left,
+                        top + row * OverlayLayout.LOG_LINE_HEIGHT,
+                        logWidth, LOG_TEXT_SCALE, line.severity().argb());
+                row++;
             }
         }
     }

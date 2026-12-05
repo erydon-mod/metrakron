@@ -28,9 +28,14 @@ Stones retain their original colours, with no tint or colour wash; veined stones
 remain available and pale Glacium is the default.
 Mod Menu is optional; the timer still works without it.
 
-Turn on **Loading log** in Configure and choose **Save** to show up to 20 recent
-Minecraft and mod log entries below the timer during startup and world loading.
-The entries update as the game writes them. The setting defaults to off.
+Turn on **Loading log** in Configure and choose **Save** to show up to 20 lines
+in a black box below the timer during startup and world loading. Regular lines
+are white, warnings are yellow, and up to five recent errors stay pinned at the
+top in red. The setting defaults to off.
+
+Use **Export log** in Configure to save warnings, errors, or both from the
+current Minecraft log. The export includes any attached stack traces and is
+saved as a text file in the instance's `logs/metrakron` folder.
 
 The **Position** control cycles through the four corners and the centre of each
 edge of the Minecraft window. It applies to both the floating desktop window and
