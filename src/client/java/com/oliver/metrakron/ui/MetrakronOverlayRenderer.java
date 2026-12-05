@@ -119,9 +119,8 @@ public final class MetrakronOverlayRenderer {
                     top + logRows * OverlayLayout.LOG_LINE_HEIGHT + padding, OverlayLayout.LOG_BACKGROUND);
             int row = 0;
             for (LoadingLogLine line : displayedLogLines) {
-                BitmapCinzelFont.drawLeftFitted(context, line.text(), left,
-                        top + row * OverlayLayout.LOG_LINE_HEIGHT,
-                        logWidth, LOG_TEXT_SCALE, line.severity().argb());
+                BitmapCinzelFont.drawLeftFitted(context, line, left,
+                        top + row * OverlayLayout.LOG_LINE_HEIGHT, logWidth, LOG_TEXT_SCALE);
                 row++;
             }
         }

@@ -30,8 +30,9 @@ Mod Menu is optional; the timer still works without it.
 
 Turn on **Loading log** in Configure and choose **Save** to show up to 20 lines
 in a black box below the timer during startup and world loading. Regular lines
-are white, warnings are yellow, and up to five recent errors stay pinned at the
-top in red. The setting defaults to off.
+are white, warnings are orange, and up to five recent errors stay pinned at the
+top in red. ERYDON, Daedalon, Themelios, Lithotheca, and Botanikos appear in raised
+bronze. The setting defaults to off.
 
 Use **Export log** in Configure to save warnings, errors, or both from the
 current Minecraft log. The export includes any attached stack traces and is

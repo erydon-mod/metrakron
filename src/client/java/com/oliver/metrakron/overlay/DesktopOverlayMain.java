@@ -296,6 +296,9 @@ public final class DesktopOverlayMain {
         private static final Color LINK = new Color(0xE2A12A);
         private static final Color LINK_HOVER = new Color(0xFFD474);
         private static final Color LOG_BACKGROUND = new Color(OverlayLayout.LOG_BACKGROUND, true);
+        private static final Color LOG_BRONZE_FACE = new Color(LogBronze.FACE, true);
+        private static final Color LOG_BRONZE_HIGHLIGHT = new Color(LogBronze.HIGHLIGHT, true);
+        private static final Color LOG_BRONZE_SHADOW = new Color(LogBronze.SHADOW, true);
 
         private AppearanceSettings appearance;
         private BufferedImage nerium;
@@ -495,14 +498,43 @@ public final class DesktopOverlayMain {
             Graphics2D log = (Graphics2D) context.create(inset, logTop, logWidth, logHeight);
             try {
                 log.setFont(cinzel.deriveFont(Font.PLAIN, 8.0F));
+                FontMetrics metrics = log.getFontMetrics();
                 int baseline = OverlayLayout.LOG_LINE_HEIGHT - 2;
                 for (LoadingLogLine line : loadingLogLines) {
-                    log.setColor(new Color(line.severity().argb(), true));
-                    log.drawString(line.text(), 0, baseline);
+                    drawLoadingLogLine(log, metrics, line, baseline);
                     baseline += OverlayLayout.LOG_LINE_HEIGHT;
                 }
             } finally {
                 log.dispose();
+            }
+        }
+
+        private static void drawLoadingLogLine(Graphics2D log, FontMetrics metrics, LoadingLogLine line, int baseline) {
+            String text = line.text();
+            Color severity = new Color(line.severity().argb(), true);
+            int offset = 0;
+            float x = 0.0F;
+            for (LogBronze.Span span : line.bronzeSpans()) {
+                if (offset < span.start()) {
+                    log.setColor(severity);
+                    log.drawString(text.substring(offset, span.start()), x, baseline);
+                }
+                String name = text.substring(span.start(), span.end());
+                float nameX = offset == span.start() ? x
+                        : (float) metrics.getStringBounds(text, 0, span.start(), log).getWidth();
+                // Half-pixel offsets can snap back to the baseline at 1x.
+                log.setColor(LOG_BRONZE_SHADOW);
+                log.drawString(name, nameX, baseline + 0.65F);
+                log.setColor(LOG_BRONZE_HIGHLIGHT);
+                log.drawString(name, nameX, baseline - 0.65F);
+                log.setColor(LOG_BRONZE_FACE);
+                log.drawString(name, nameX, baseline);
+                offset = span.end();
+                x = (float) metrics.getStringBounds(text, 0, offset, log).getWidth();
+            }
+            if (offset < text.length()) {
+                log.setColor(severity);
+                log.drawString(text.substring(offset), x, baseline);
             }
         }
 

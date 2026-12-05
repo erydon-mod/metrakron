@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 public enum LogSeverity {
     NORMAL(0xFFFFFFFF),
-    WARN(0xFFFFDF50),
+    WARN(0xFFFFA43A),
     ERROR(0xFFFF6262);
 
     private static final Pattern HEADER = Pattern.compile(
