@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 //? if >=26.1 {
 /*import net.minecraft.client.gui.screens.Screen;
@@ -38,6 +40,8 @@ final class LogExportScreen extends Screen {
     private static final int LINE_HEIGHT = 10;
 
     private final Screen parent;
+    private final boolean silver;
+    private final List<Control> controls = new ArrayList<>();
     private final List<Runnable> refreshButtons = new ArrayList<>();
     private CompletableFuture<ExportResult> pending;
     private String status = "source";
@@ -47,14 +51,17 @@ final class LogExportScreen extends Screen {
     private int contentWidth;
 
     private record ExportResult(String relativeFile, boolean empty) {}
+    private record Control(int x, int y, int width, BooleanSupplier focused, Supplier<String> text) {}
 
-    LogExportScreen(Screen parent) {
+    LogExportScreen(Screen parent, boolean silver) {
         super(label("title"));
         this.parent = parent;
+        this.silver = silver;
     }
 
     @Override protected void init() {
         refreshButtons.clear();
+        controls.clear();
         contentWidth = Math.max(1, Math.min(MAX_WIDTH, width - 24));
         left = (width - contentWidth) / 2;
         top = Math.max(4, (height - CONTENT_HEIGHT) / 2);
@@ -79,6 +86,7 @@ final class LogExportScreen extends Screen {
         /*var widget = addDrawableChild(new ButtonWidget(x, y, width, 20, label(key), b -> action.run()));
         *///?}
         refreshButtons.add(() -> widget.active = pending == null);
+        controls.add(new Control(x, y, width, widget::isFocused, () -> widget.getMessage().getString()));
     }
 
     private void export(Selection selection) {
@@ -130,31 +138,39 @@ final class LogExportScreen extends Screen {
 
     //? if >=26.1 {
     /*@Override public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xFF111315);
-        super.extractRenderState(context, mouseX, mouseY, delta);
-        context.text(font, title, left, top + 6, 0xFFF1DEBB, false);
     *///?} else if >=1.20 {
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xFF111315);
-        super.render(context, mouseX, mouseY, delta);
-        context.drawText(textRenderer, title, left, top + 6, 0xFFF1DEBB, false);
     //?} else {
     /*@Override public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        fill(matrices, 0, 0, width, height, 0xFF111315);
-        super.render(matrices, mouseX, mouseY, delta);
-        textRenderer.draw(matrices, title, left, top + 6, 0xFFF1DEBB);
+        LegacyDrawContext context = new LegacyDrawContext(matrices);
     *///?}
+        context.fill(0, 0, width, height, 0xFF101011);
+        PortoriumSurfaces.panel(context, left - 8, top, contentWidth + 16, CONTENT_HEIGHT, silver);
+        //? if >=26.1 {
+        /*BitmapCinzelFont.initialize(minecraft);
+        *///?} else {
+        BitmapCinzelFont.initialize(client);
+        //?}
+        BitmapCinzelFont.drawMenuLabel(context, title.getString(), width / 2, top + 13,
+                contentWidth, 14, .23F, 0xFF1F1F1F);
+        // Native buttons handle focus, narration and input. Draw only their branded presentation.
+        for (Control control : controls) {
+            boolean hovered = mouseX >= control.x && mouseX < control.x + control.width
+                    && mouseY >= control.y && mouseY < control.y + 20;
+            PortoriumSurfaces.menuButton(context, control.x, control.y, control.width,
+                    control.text.get(), hovered || control.focused.getAsBoolean(), pending == null, silver);
+        }
         var result = relativeFile == null ? label(status) : label(status, relativeFile);
         int y = top + 80;
         //? if >=26.1 {
         /*for (var line : font.split(result, contentWidth)) {
-            context.text(font, line, left, y, 0xFFEEEEEE, false);
+            context.text(font, line, left, y, 0xFF28221A, false);
         *///?} else if >=1.20 {
         for (var line : textRenderer.wrapLines(result, contentWidth)) {
-            context.drawText(textRenderer, line, left, y, 0xFFEEEEEE, false);
+            context.drawText(textRenderer, line, left, y, 0xFF28221A, false);
         //?} else {
         /*for (var line : textRenderer.wrapLines(result, contentWidth)) {
-            textRenderer.draw(matrices, line, left, y, 0xFFEEEEEE);
+            textRenderer.draw(matrices, line, left, y, 0xFF28221A);
         *///?}
             y += LINE_HEIGHT;
         }

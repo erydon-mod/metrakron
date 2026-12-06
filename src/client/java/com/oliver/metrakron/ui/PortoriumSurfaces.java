@@ -48,7 +48,20 @@ final class PortoriumSurfaces {
         texture(context, GLACIUM, x, y, w, h, 326, 0, 308, 384, 960, 384);
         frame(context, x, y, w, h, silver);
     }
-    static void button(
+    static void menuButton(
+            //? if >=26.1 {
+            /*GuiGraphicsExtractor context,
+            *///?} else if >=1.20 {
+            DrawContext context,
+            //?} else {
+            /*LegacyDrawContext context,
+            *///?}
+            int x, int y, int w, String label, boolean highlighted, boolean active, boolean silver) {
+        button(context, x, y, w, highlighted && active, silver);
+        BitmapCinzelFont.drawMenuLabel(context, label, x + w / 2, y + 10,
+                w - 14, 12, .20F, active ? 0xFFF8F3E8 : 0xFFB0A99C);
+    }
+    private static void button(
             //? if >=26.1 {
             /*GuiGraphicsExtractor context,
             *///?} else if >=1.20 {

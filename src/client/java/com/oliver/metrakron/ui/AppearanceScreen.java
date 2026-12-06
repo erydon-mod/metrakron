@@ -161,10 +161,8 @@ public final class AppearanceScreen extends Screen {
         for (Control control : controls) {
             boolean hovered = mouseX >= control.x && mouseX < control.x + control.width
                     && mouseY >= control.y && mouseY < control.y + 20;
-            PortoriumSurfaces.button(context, control.x, control.y, control.width,
-                    hovered || control.focused.getAsBoolean(), draft.metal() == AppearanceSettings.Metal.SILVER);
-            BitmapCinzelFont.drawMenuLabel(context, control.text.get(), control.x + control.width / 2,
-                    control.y + 10, control.width - 14, 12, .20F, 0xFFF8F3E8);
+            PortoriumSurfaces.menuButton(context, control.x, control.y, control.width, control.text.get(),
+                    hovered || control.focused.getAsBoolean(), true, draft.metal() == AppearanceSettings.Metal.SILVER);
         }
     }
 
@@ -174,7 +172,7 @@ public final class AppearanceScreen extends Screen {
     @Override public void close() { leave(); }
     //?}
     private void openLogExport() {
-        var screen = new LogExportScreen(this);
+        var screen = new LogExportScreen(this, draft.metal() == AppearanceSettings.Metal.SILVER);
         //? if >=26.2 {
         /*minecraft.gui.setScreen(screen);
         *///?} else if >=26.1 {
