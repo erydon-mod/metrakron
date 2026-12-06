@@ -53,7 +53,7 @@ Source and issue tracking are public at
 
 ## Install
 
-Install `metrakron-fabric-universal-1.1.3.jar` and the matching Fabric API for
+Install `metrakron-fabric-universal-1.1.5.jar` and the matching Fabric API for
 the game version. Do not install one of the internal adapter JARs separately.
 Metrakron follows the minimum Loader version already required by that Fabric
 API instead of forcing every older modpack onto the newest Loader.
@@ -153,7 +153,9 @@ The compact appearance-screen header uses a square animated emblem.
 Animation frames are 512x152 pixels, downsampled from the lossless marketing
 master; the settings menu and loading panel reuse the same texture. The desktop
 helper starts with a 16 MiB Java heap and permits growth to 128 MiB for the
-higher-resolution animation.
+higher-resolution animation. It copies the visible 512x152 frame into one reusable
+buffer before desktop drawing, so graphics drivers never convert or cache the
+complete animation sheet for a single frame.
 
 ## Licence
 
@@ -181,7 +183,7 @@ build the universal download and audit its metadata, nested hashes, resources,
 bytecode, and deterministic ZIP layout. Set `-Pmetrakron.python=<command>` if
 Python 3 is not available as the platform's normal `python` or `python3`
 command. The result is written to
-`build/libs/metrakron-fabric-universal-1.1.3.jar`.
+`build/libs/metrakron-fabric-universal-1.1.5.jar`.
 
 To regenerate the runtime animation, install Pillow and run
 `python tools/import_logo_animation.py --frames-dir <lossless-metrakron-logo-frames>`.
@@ -196,6 +198,20 @@ java -Xms16m -Xmx128m -XX:+UseSerialGC -Djava.awt.headless=true -cp "versions/1.
 Use `:` instead of `;` as the classpath separator on macOS and Linux. The tool
 checks every animation frame and renders the desktop panel with three stones
 and all fonts, saving sample preview images under the specified report folder.
+
+The headless check does not exercise Windows Direct3D or other desktop graphics
+pipelines. With a desktop session available, this additional check paints the
+actual panel to an off-screen accelerated surface for two animation loops. It
+creates no window and does not interact with Minecraft:
+
+```text
+javac --release 17 -encoding UTF-8 -cp versions/1.20.1/build/classes/java/client -d build/graphics-probe tools/VerifyDesktopGraphics.java
+java -Xms16m -Xmx128m -XX:+UseSerialGC -Dsun.java2d.uiScale=1 -cp "build/graphics-probe;versions/1.20.1/build/classes/java/client;src/client/resources" VerifyDesktopGraphics --require-accelerated
+```
+
+Run the compiled check with the same Java runtime used to launch Minecraft when
+investigating a platform-specific graphics failure. Omit `--require-accelerated`
+to allow a software-only surface; the output states which path was exercised.
 
 Disposable nested-bundle launch checks are available as
 `:smoke1201:runClient`, `:smoke12111:runClient`, and `:smoke262:runClient`.

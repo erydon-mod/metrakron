@@ -305,6 +305,8 @@ public final class DesktopOverlayMain {
         private Font cinzel;
         private BitmapCinzelTimer bitmapTimer;
         private static final BufferedImage logoAtlas = loadImage(LogoAnimation.RESOURCE);
+        private final LogoAnimation.DesktopRenderer logoRenderer =
+                new LogoAnimation.DesktopRenderer(logoAtlas);
         private volatile List<LoadingLogLine> loadingLogLines = List.of();
 
         private void refreshAppearance() {
@@ -434,7 +436,7 @@ public final class DesktopOverlayMain {
                     drawLoadingLog(context, panelWidth);
                     context.translate(DesktopOverlayLink.timerOffset(true), 0);
                 }
-                LogoAnimation.draw(context, logoAtlas, 34, 6, 148, 44, System.nanoTime());
+                logoRenderer.draw(context, 34, 6, 148, 44, System.nanoTime());
                 drawCentered(context, renderText.heading, 18 + OverlayLayout.LOGO_HEADER_HEIGHT, 10.5F, 6.0F, new Color(appearance.textColor(), true), true);
                 if (bitmapTimer == null) {
                     drawCentered(context, renderText.timer, 51 + OverlayLayout.LOGO_HEADER_HEIGHT, 25.0F, 15.0F,
