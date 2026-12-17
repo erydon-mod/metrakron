@@ -1,8 +1,8 @@
 """Validate approved branding exports and their consumers without building archives.
 
-This file is shared unchanged by the ERYDON family source repositories. Each
-repository owns its portable config/branding-assets.json; no sibling checkout
-or external marketing directory is needed for local checks or CI.
+Metrakron checks its own log sheets alongside the shared family branding.
+The portable config/branding-assets.json needs no sibling checkout or external
+marketing directory for local checks or CI.
 """
 from __future__ import annotations
 
@@ -117,11 +117,13 @@ def audit(root: Path) -> dict:
                     f"Runtime branding must be an 8-bit RGBA export: {relative}")
             if asset["role"] == "static_icon":
                 require(info["size"][0] == info["size"][1] and info["size"][0] <= 512,
-                        f"Static icon must be a purpose-sized square emblem: {relative}")
-            elif asset["role"] == "log_wordmark":
-                width, height = info["size"]
-                require(width == 128 and width > height,
-                        f"Loading logs use the 128-pixel full-name export: {relative}")
+                        f"Static icon must be a purpose-sized square PNG: {relative}")
+            elif asset["role"] == "log_animation":
+                frame_width, frame_height = asset["frame_size"]
+                count = asset["frames"]
+                require(frame_width == 96 and 0 < frame_height < frame_width and count > 1
+                        and info["size"] == [8 * frame_width, ((count + 7) // 8) * frame_height],
+                        f"Log animation must fit eight columns of 96-pixel frames: {relative}")
             elif asset["role"] in ("creative_emblem", "gui_logo", "gui_emblem"):
                 frame_width, frame_height = asset["frame_size"]
                 width, height = info["size"]

@@ -4,45 +4,57 @@
   "assets": [
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_botanikos.png",
-      "role": "log_wordmark",
-      "sha256": "022af7bff5b883a5d20b5672e8ea70ba45944defe9426a57ae101a36004db31f",
-      "bytes": 13718,
-      "size": [128, 35]
+      "role": "log_animation",
+      "sha256": "8fdbe1cfa1e9e05796f14106d6d5ff803d7bbe5d39028d4ca9bed9e5a8792361",
+      "bytes": 618278,
+      "size": [768, 494],
+      "frames": 152,
+      "frame_size": [96, 26]
     },
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_daedalon.png",
-      "role": "log_wordmark",
-      "sha256": "1d8fbda5255b732ea0850a633f44a494d17fcf822bd505ae7a66361cb3073b22",
-      "bytes": 15605,
-      "size": [128, 46]
+      "role": "log_animation",
+      "sha256": "76fea53a45814d44e1bf8e772ec462a76433f0af3bbc8d9c9d788b35acc772a1",
+      "bytes": 737001,
+      "size": [768, 680],
+      "frames": 156,
+      "frame_size": [96, 34]
     },
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_erydon.png",
-      "role": "log_wordmark",
-      "sha256": "88a6e517a7131f1b22748719ca93bfcb0d29f004c40c5b94ca8b971d75f48511",
-      "bytes": 16316,
-      "size": [128, 53]
+      "role": "log_animation",
+      "sha256": "fe33489bf2aa663bee76c6a1a49390e783038354a41a7963c06ce8e344a524d4",
+      "bytes": 646879,
+      "size": [768, 600],
+      "frames": 120,
+      "frame_size": [96, 40]
     },
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_lithotheca.png",
-      "role": "log_wordmark",
-      "sha256": "bea13f3fdc081d1e75e26b4e9d7c4daf6b9c82c68a9d3572e7b0f3995e60e2a1",
-      "bytes": 13418,
-      "size": [128, 40]
+      "role": "log_animation",
+      "sha256": "164dbb65b84f195724d2927c266a93d44a8d27ac8ddaa46df5db5edcb58a6b2c",
+      "bytes": 688454,
+      "size": [768, 630],
+      "frames": 163,
+      "frame_size": [96, 30]
     },
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_metrakron.png",
-      "role": "log_wordmark",
-      "sha256": "37e112ee48deb33b298e699dad3e0a45e5342d86de2c1d12ce469917efe0815e",
-      "bytes": 12371,
-      "size": [128, 38]
+      "role": "log_animation",
+      "sha256": "e7d0cb0d41213c2f61d65a531181ddd649629ec50cb0d0ed7e5e884f85c144c1",
+      "bytes": 619641,
+      "size": [768, 638],
+      "frames": 174,
+      "frame_size": [96, 29]
     },
     {
       "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_themelios.png",
-      "role": "log_wordmark",
-      "sha256": "19e153c4f5a19d35a6dfbfbdec51965c06da7e368f09e7b71696836ab93b2beb",
-      "bytes": 14310,
-      "size": [128, 44]
+      "role": "log_animation",
+      "sha256": "1075cca0f9925f70ecf3111678d9b614f3ff8177305157665c82e8e06ef1c9ef",
+      "bytes": 657217,
+      "size": [768, 594],
+      "frames": 142,
+      "frame_size": [96, 33]
     },
     {
       "path": "docs/branding/metrakron-logo.gif",
@@ -59,8 +71,8 @@
     {
       "path": "src/client/resources/assets/metrakron/icon.png",
       "role": "static_icon",
-      "sha256": "343481c221b8dd9a9724d1cf87b5c0602245ce25883c52ee228e2618bccfcee0",
-      "bytes": 227309,
+      "sha256": "2c39d024229e4ccb1feaf677a48eff00db5cf08abfa8e8696eec8edea4608a2d",
+      "bytes": 118220,
       "size": [
         512,
         512
@@ -101,6 +113,38 @@
     "src/client/resources/assets"
   ],
   "references": [
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "FRAME_WIDTH\\s*=\\s*96\\b"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "BOTANIKOS\\(26,\\s*152\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "DAEDALON\\(34,\\s*156\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "ERYDON\\(40,\\s*120\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "LITHOTHECA\\(30,\\s*163\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "METRAKRON\\(29,\\s*174\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogLogo.java",
+      "pattern": "THEMELIOS\\(33,\\s*142\\)"
+    },
+    {
+      "path": "src/client/java/com/oliver/metrakron/overlay/LogoAnimation.java",
+      "pattern": "COLUMNS\\s*=\\s*8\\b"
+    },
     {
       "path": "src/client/resources/fabric.mod.json",
       "pointer": [

@@ -16,6 +16,13 @@ with the outer bundle to access those same assets.
 Only the small Mod Menu icon is retained locally in each adapter, because Mod Menu
 resolves icons within each mod's own container.
 
+## What's new in 1.2.1
+
+Mod Menu now shows the full Metrakron name on its icon. The optional loading
+log animates all six Collection names in both the desktop window and the
+in-game timer. If the header has too little space for the logo or the artwork
+cannot load, the timer shows the Metrakron name in text.
+
 ## Appearance
 
 With the matching **Mod Menu** installed, open **Mods → ERYDON Metrakron → Configure**.
@@ -34,8 +41,9 @@ Turn on **Loading log** in Configure and choose **Save** to show recent messages
 in a black box below the timer during startup and world loading. Regular lines
 are white, warnings are orange, and up to five recent errors stay pinned at the
 top in red. ERYDON, Daedalon, Themelios, Lithotheca, Metrakron and Botanikos
-appear as their full-name logos. A line with logos takes two rows to keep the
-names legible.
+appear as animated full-name plaques in both the desktop window and the
+in-game timer. A line with plaques takes two rows to keep names legible.
+If a plaque is unavailable or too wide for the log, its name stays as text.
 **Log text** has three sizes for the messages and logos. Normal is the default
 and fits up to 20 rows. **Wrap log** fits long messages over several rows and
 is on by default. These settings affect the display only. The loading log
@@ -60,7 +68,7 @@ Source and issue tracking are public at
 
 ## Install
 
-Install `metrakron-fabric-universal-1.2.0.jar` and the matching Fabric API for
+Install `metrakron-fabric-universal-1.2.1.jar` and the matching Fabric API for
 the game version. Do not install one of the internal adapter JARs separately.
 Metrakron follows the minimum Loader version already required by that Fabric
 API instead of forcing every older modpack onto the newest Loader.
@@ -190,7 +198,7 @@ build the universal download and audit its metadata, nested hashes, resources,
 bytecode, and deterministic ZIP layout. Set `-Pmetrakron.python=<command>` if
 Python 3 is not available as the platform's normal `python` or `python3`
 command. The result is written to
-`build/libs/metrakron-fabric-universal-1.2.0.jar`.
+`build/libs/metrakron-fabric-universal-1.2.1.jar`.
 
 To regenerate the runtime animation, install Pillow and run
 `python tools/import_logo_animation.py --frames-dir <lossless-metrakron-logo-frames>`.

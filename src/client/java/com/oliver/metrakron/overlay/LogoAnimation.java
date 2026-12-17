@@ -19,7 +19,11 @@ public final class LogoAnimation {
     private LogoAnimation() { }
 
     public static int frame(long nowNanos) {
-        return (int) Math.floorMod(Math.floorDiv(nowNanos - START, FRAME_NANOS), FRAMES);
+        return frame(nowNanos, FRAMES);
+    }
+
+    static int frame(long nowNanos, int frames) {
+        return Math.floorMod(Math.floorDiv(nowNanos - START, FRAME_NANOS), frames);
     }
 
     /**
@@ -30,39 +34,50 @@ public final class LogoAnimation {
      */
     public static final class DesktopRenderer {
         private final BufferedImage atlas;
-        private final BufferedImage frameImage = new BufferedImage(
-                FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-        private final int[] framePixels = ((DataBufferInt) frameImage.getRaster()
-                .getDataBuffer()).getData();
+        private final BufferedImage frameImage;
+        private final int[] framePixels;
+        private final int frames;
         private int copiedFrame = -1;
 
         public DesktopRenderer(BufferedImage atlas) {
-            if (atlas != null && (atlas.getWidth() != ATLAS_WIDTH
-                    || atlas.getHeight() != ATLAS_HEIGHT)) {
-                throw new IllegalArgumentException("Logo atlas dimensions do not match its frames");
-            }
-            this.atlas = atlas;
+            this(atlas, FRAME_WIDTH, FRAME_HEIGHT, FRAMES);
         }
 
-        public void draw(Graphics2D graphics, int x, int y,
-                         int width, int height, long nowNanos) {
-            BufferedImage image = frameImage(nowNanos);
-            if (image != null) {
-                graphics.drawImage(image, x, y, width, height, null);
+        static DesktopRenderer forLog(BufferedImage atlas, LogLogo logo) {
+            if (atlas == null || atlas.getWidth() != logo.atlasWidth() || atlas.getHeight() != logo.atlasHeight()) {
+                return null;
             }
+            return new DesktopRenderer(atlas, LogLogo.FRAME_WIDTH, logo.frameHeight(), logo.frames());
+        }
+
+        private DesktopRenderer(BufferedImage atlas, int width, int height, int frames) {
+            this.frames = frames;
+            this.atlas = atlas != null && atlas.getWidth() == COLUMNS * width
+                    && atlas.getHeight() == (frames + COLUMNS - 1) / COLUMNS * height ? atlas : null;
+            frameImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            framePixels = ((DataBufferInt) frameImage.getRaster().getDataBuffer()).getData();
+        }
+
+        public boolean draw(Graphics2D graphics, int x, int y,
+                            int width, int height, long nowNanos) {
+            BufferedImage image = frameImage(nowNanos);
+            if (image == null) return false;
+            graphics.drawImage(image, x, y, width, height, null);
+            return true;
         }
 
         BufferedImage frameImage(long nowNanos) {
             if (atlas == null) return null;
-            int frame = frame(nowNanos);
+            int frame = frame(nowNanos, frames);
             if (frame != copiedFrame) {
-                int u = frame % COLUMNS * FRAME_WIDTH;
-                int v = frame / COLUMNS * FRAME_HEIGHT;
+                int width = frameImage.getWidth();
+                int height = frameImage.getHeight();
+                int u = frame % COLUMNS * width;
+                int v = frame / COLUMNS * height;
                 // Copy exact ARGB pixels without giving Java2D the full source atlas.
                 // Accessing this independent buffer also prevents stale accelerated
                 // image caches when the next animation frame replaces its contents.
-                atlas.getRGB(u, v, FRAME_WIDTH, FRAME_HEIGHT,
-                        framePixels, 0, FRAME_WIDTH);
+                atlas.getRGB(u, v, width, height, framePixels, 0, width);
                 copiedFrame = frame;
             }
             return frameImage;

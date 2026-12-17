@@ -14,33 +14,42 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Registers the small static marks using the same early texture path as the main loading logo. */
+/** Upload only the bundled sheets requested by a measured log line. */
 final class LogLogoTextures {
-    private static final LogLogo[] LOGOS = LogLogo.values();
-    private static final Map<LogLogo, Identifier> ready = new EnumMap<>(LogLogo.class);
+    private static final Map<LogLogo, LogLogoTextures> requested = new EnumMap<>(LogLogo.class);
     private static final int MAX_ATTEMPTS = 5;
-    private static int attempts;
-    private static long retryAt;
+    private final LogLogo logo;
+    private final Identifier id;
+    private boolean ready;
+    private int attempts;
+    private long retryAt;
 
-    private LogLogoTextures() {
+    private LogLogoTextures(LogLogo logo) {
+        this.logo = logo;
+        id = PortoriumLogo.id("dynamic/loading_log/" + logo.name().toLowerCase(Locale.ROOT));
     }
 
-    static int initialize() {
-        long now = System.nanoTime();
-        if (ready.size() < LOGOS.length && attempts < MAX_ATTEMPTS && (attempts == 0 || now >= retryAt)) {
-            attempts++;
-            retryAt = now + 1_000_000_000L;
-            for (LogLogo logo : LOGOS) {
-                if (ready.containsKey(logo)) continue;
-                Identifier id = PortoriumLogo.id("dynamic/loading_log/" + logo.name().toLowerCase(Locale.ROOT));
-                if (PortoriumLogo.loadTexture(id, logo.resource())) ready.put(logo, id);
+    private void load(long now) {
+        attempts++;
+        retryAt = now + 1_000_000_000L;
+        ready = PortoriumLogo.loadTexture(id, logo.resource(), logo.atlasWidth(), logo.atlasHeight());
+    }
+
+    static boolean retryFailed(long now) {
+        boolean changed = false;
+        for (var sheet : requested.values()) {
+            if (!sheet.ready && sheet.attempts < MAX_ATTEMPTS && now >= sheet.retryAt) {
+                sheet.load(now);
+                changed |= sheet.ready;
             }
         }
-        return ready.size();
+        return changed;
     }
 
-    static double width(LogLogo logo, int height) {
-        return ready.containsKey(logo) ? logo.widthForHeight(height) : 0;
+    static double width(LogLogo logo, int height, long now) {
+        var sheet = requested.computeIfAbsent(logo, LogLogoTextures::new);
+        if (sheet.attempts == 0) sheet.load(now);
+        return sheet.ready ? logo.widthForHeight(height) : 0;
     }
 
     static void draw(
@@ -51,11 +60,13 @@ final class LogLogoTextures {
             //?} else {
             /*LegacyDrawContext context,
             *///?}
-            LogLogo logo, int x, int y, int width, int height
+            LogLogo logo, int x, int y, int width, int height, long now
     ) {
-        Identifier id = ready.get(logo);
-        if (id == null || width <= 0) return;
-        PortoriumSurfaces.texture(context, id, x, y, width, height, 0, 0,
-                logo.imageWidth(), logo.imageHeight(), logo.imageWidth(), logo.imageHeight());
+        var sheet = requested.get(logo);
+        if (sheet == null || !sheet.ready || width <= 0) return;
+        int frame = logo.frame(now);
+        PortoriumSurfaces.texture(context, sheet.id, x, y, width, height,
+                logo.frameX(frame), logo.frameY(frame), LogLogo.FRAME_WIDTH, logo.frameHeight(),
+                logo.atlasWidth(), logo.atlasHeight());
     }
 }

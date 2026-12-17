@@ -56,10 +56,14 @@ final class PortoriumLogo {
     }
 
     static boolean loadTexture(Identifier target, String resource) {
+        return loadTexture(target, resource, 0, 0);
+    }
+
+    static boolean loadTexture(Identifier target, String resource, int width, int height) {
         //? if >=26.1 {
-        /*return initializeLogoTexture(Minecraft.getInstance(), target, resource);
+        /*return initializeLogoTexture(Minecraft.getInstance(), target, resource, width, height);
         *///?} else {
-        return initializeLogoTexture(MinecraftClient.getInstance(), target, resource);
+        return initializeLogoTexture(MinecraftClient.getInstance(), target, resource, width, height);
         //?}
     }
 
@@ -79,13 +83,17 @@ final class PortoriumLogo {
         if (headerHeight > 0) {
             // Reuse the early-loading texture rather than uploading a second
             // decoded copy of the enlarged animation for the settings menu.
-            drawLoading(context, centerX, top + 1, 182);
+            if (!drawLoading(context, centerX, top + 1, 182, System.nanoTime())) {
+                BitmapCinzelFont.drawMenuLabel(context, "METRAKRON", centerX, top + headerHeight / 2,
+                        182, 22, .36F, 0xFF1F1F1F);
+            }
         } else {
             long now = System.nanoTime();
             if (!emblemReady && now >= emblemRetryAt && emblemAttempts < 5) {
                 emblemAttempts++;
                 emblemRetryAt = now + 1_000_000_000L;
-                emblemReady = loadTexture(MENU_EMBLEM, EmblemAnimation.RESOURCE);
+                emblemReady = loadTexture(MENU_EMBLEM, EmblemAnimation.RESOURCE, EmblemAnimation.FRAME_SIZE,
+                        EmblemAnimation.FRAME_SIZE * EmblemAnimation.FRAMES);
             }
             if (emblemReady) {
                 PortoriumSurfaces.texture(context, MENU_EMBLEM, centerX - 106, top + 1,
@@ -95,7 +103,7 @@ final class PortoriumLogo {
             }
         }
     }
-    static void drawLoading(
+    static boolean drawLoading(
             //? if >=26.1 {
             /*GuiGraphicsExtractor context,
             *///?} else if >=1.20 {
@@ -103,14 +111,14 @@ final class PortoriumLogo {
             //?} else {
             /*LegacyDrawContext context,
             *///?}
-            int centerX, int top, int width) {
-        long now = System.nanoTime();
-        if (!logoReady && now >= retryAt && attempts < 5) {
+            int centerX, int top, int width, long now) {
+        if (!logoReady && (attempts == 0 || now >= retryAt) && attempts < 5) {
             attempts++;
             retryAt = now + 1_000_000_000L;
-            logoReady = loadTexture(EARLY_LOGO, LogoAnimation.RESOURCE);
+            logoReady = loadTexture(EARLY_LOGO, LogoAnimation.RESOURCE,
+                    LogoAnimation.ATLAS_WIDTH, LogoAnimation.ATLAS_HEIGHT);
         }
-        if (!logoReady) return;
+        if (!logoReady) return false;
         int frame = LogoAnimation.frame(now);
         PortoriumSurfaces.texture(context, EARLY_LOGO, centerX - width / 2, top, width,
                 Math.max(1, width * LogoAnimation.FRAME_HEIGHT / LogoAnimation.FRAME_WIDTH),
@@ -118,12 +126,13 @@ final class PortoriumLogo {
                 (frame / LogoAnimation.COLUMNS) * LogoAnimation.FRAME_HEIGHT,
                 LogoAnimation.FRAME_WIDTH, LogoAnimation.FRAME_HEIGHT,
                 LogoAnimation.ATLAS_WIDTH, LogoAnimation.ATLAS_HEIGHT);
+        return true;
     }
 
     //? if >=26.1 {
-    /*private static boolean initializeLogoTexture(Minecraft client, Identifier target, String resource) {
+    /*private static boolean initializeLogoTexture(Minecraft client, Identifier target, String resource, int width, int height) {
     *///?} else {
-    private static boolean initializeLogoTexture(MinecraftClient client, Identifier target, String resource) {
+    private static boolean initializeLogoTexture(MinecraftClient client, Identifier target, String resource, int width, int height) {
     //?}
         NativeImage image = null;
         //? if >=26.1 {
@@ -136,6 +145,9 @@ final class PortoriumLogo {
                 throw new IOException("Missing bundled resource " + resource);
             }
             image = NativeImage.read(stream);
+            if (width > 0 && (image.getWidth() != width || image.getHeight() != height)) {
+                throw new IOException("Unexpected branding sheet dimensions for " + resource);
+            }
             //? if >=26.1 {
             /*texture = createTexture("ERYDON Metrakron branding atlas", image);
             *///?} else {

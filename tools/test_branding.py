@@ -118,6 +118,16 @@ class BrandingAuditTest(unittest.TestCase):
             self.assertEqual({case.ICON, case.CREATIVE, case.GUI, case.GIF},
                              {item["path"] for item in result["assets"]})
 
+    def test_log_animation_has_room_for_a_partial_last_row(self):
+        with fixture() as case:
+            path = "src/main/resources/assets/example/textures/gui/log_logo_example.png"
+            case.add_asset(path, png_rgba(768, 60), role="log_animation",
+                           size=[768, 60], frames=9, frame_size=[96, 30])
+            self.assertEqual("ok", case.run()["status"])
+            case.approve_replacement(path, png_rgba(768, 30), size=[768, 30])
+            with self.assertRaisesRegex(ValueError, "Log animation"):
+                case.run()
+
     def test_changed_artwork_is_rejected(self):
         with fixture() as case:
             case.write(case.ICON, png_rgba(2, 2, b"\xff\x00\x00\xff"))

@@ -1,13 +1,13 @@
 # Asset provenance
 
-The loading log uses the approved 128-pixel full-name transparent PNGs from
-Oliver's Portorium marketing asset pack for ERYDON, Daedalon, Themelios and
-Metrakron, plus the matching export from the Lithotheca marketing asset pack.
-The Botanikos marketing pack supplies the full-name Parterre plaque in
-Kylorion stone with polished bronze and Cinzel SemiBold lettering.
-The six `textures/gui/log_logo_*.png` files are byte-identical to the exports
-in `01 CORE TRANSPARENT PNG`. The renderers scale them proportionally to the
-log text. The branding and Cinzel lettering share the terms described below.
+The six log plaques use the approved 20-fps GUI animations for ERYDON,
+Daedalon, Themelios, Lithotheca, Metrakron and Botanikos. Botanikos uses its
+Parterre plaque in Kylorion stone with polished bronze and Cinzel SemiBold.
+Each transparent frame is scaled separately from the 256-pixel GUI export
+to 96 pixels wide. The eight-column sheets in `textures/gui/log_logo_*.png`
+retain the original frame counts, lettering, proportions and playback order.
+Both renderers use the same sheets. The Fabric icon uses the full name
+with transparent padding from the approved square marketing export.
 
 The Portorium logo and emblem use Oliver's photograph of real Portoro marble,
 upscaled with GPT, then mapped onto the approved Blender plaques. The metal,

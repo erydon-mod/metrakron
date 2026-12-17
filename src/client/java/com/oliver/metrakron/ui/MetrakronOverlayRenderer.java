@@ -59,7 +59,7 @@ public final class MetrakronOverlayRenderer {
     private static LatestLogFeed.Snapshot displayedLogSnapshot;
     private static int displayedLogRows;
     private static int displayedLogWidth;
-    private static int displayedReadyLogos;
+    private enum Header { PLAQUE, NAME, PREVIEW }
     private static AppearanceSettings displayedLogStyle;
     private static List<LogLayout.Row> displayedLogLines = List.of();
 
@@ -109,7 +109,8 @@ public final class MetrakronOverlayRenderer {
         int width = Math.min(preferredWidth, screenWidth - OverlayLayout.MARGIN * 2);
         int height = timerHeight + (logRows > 0 ? logPadding + logRows * rowHeight : 0);
         var bounds = style.position().place(screenWidth, screenHeight, width, height, OverlayLayout.MARGIN);
-        drawContent(context, snapshot, bounds.x(), bounds.y(), width, height, branded);
+        long now = System.nanoTime();
+        drawContent(context, snapshot, bounds.x(), bounds.y(), width, height, branded ? Header.PLAQUE : Header.NAME, now);
         if (logRows == 0) {
             displayedLogSnapshot = null;
             displayedLogLines = List.of();
@@ -124,18 +125,17 @@ public final class MetrakronOverlayRenderer {
                 top + logRows * rowHeight + padding, OverlayLayout.LOG_BACKGROUND);
         if (logSnapshot == null || !BitmapCinzelFont.isReady()) return;
 
-        int readyLogos = LogLogoTextures.initialize();
+        boolean logoAvailable = LogLogoTextures.retryFailed(now);
         float textScale = BitmapCinzelFont.logTextScale(textPixels, rowHeight);
         if (logSnapshot != displayedLogSnapshot || logRows != displayedLogRows || logWidth != displayedLogWidth
-                || !style.equals(displayedLogStyle) || readyLogos != displayedReadyLogos) {
+                || !style.equals(displayedLogStyle) || logoAvailable) {
             displayedLogSnapshot = logSnapshot;
             displayedLogRows = logRows;
             displayedLogWidth = logWidth;
             displayedLogStyle = style;
-            displayedReadyLogos = readyLogos;
             displayedLogLines = LogLayout.rows(logSnapshot, logRows, logWidth, style.wrapLogLines(),
                     value -> BitmapCinzelFont.measureLogText(value, textScale),
-                    logo -> LogLogoTextures.width(logo, logoHeight));
+                    logo -> LogLogoTextures.width(logo, logoHeight, now));
         }
 
         int rowTop = top;
@@ -146,7 +146,7 @@ public final class MetrakronOverlayRenderer {
                 if (run.logo() != null) {
                     int runLeft = (int) Math.round(run.x());
                     int runRight = (int) Math.round(run.x() + run.width());
-                    LogLogoTextures.draw(context, run.logo(), left + runLeft, rowTop, runRight - runLeft, logoHeight);
+                    LogLogoTextures.draw(context, run.logo(), left + runLeft, rowTop, runRight - runLeft, logoHeight, now);
                 } else {
                     BitmapCinzelFont.drawLogText(context, run.text(), left + (float) run.x(),
                             textTop, textScale, row.severity().argb());
@@ -163,7 +163,7 @@ public final class MetrakronOverlayRenderer {
     //?} else {
     /*public static void drawPreviewAt(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width) {
     *///?}
-        drawContent(context, snapshot, x, y, width, OverlayLayout.CONTENT_HEIGHT, false);
+        drawContent(context, snapshot, x, y, width, OverlayLayout.CONTENT_HEIGHT, Header.PREVIEW, 0L);
     }
 
     //? if >=26.1 {
@@ -178,17 +178,20 @@ public final class MetrakronOverlayRenderer {
     }
 
     //? if >=26.1 {
-    /*private static void drawContent(GuiGraphicsExtractor context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
+    /*private static void drawContent(GuiGraphicsExtractor context, LoadSnapshot snapshot, int x, int y, int width, int height, Header header, long now) {
     *///?} else if >=1.20 {
-    private static void drawContent(DrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
+    private static void drawContent(DrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, Header header, long now) {
     //?} else {
-    /*private static void drawContent(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, boolean branded) {
+    /*private static void drawContent(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width, int height, Header header, long now) {
     *///?}
         ensureInitialized();
         AppearanceSettings style = AppearanceSettings.current();
         drawRecessedPanel(context, x, y, width, height);
-        if (branded) {
-            PortoriumLogo.drawLoading(context, x + width / 2, y + 6, Math.min(148, width - 20));
+        if (header == Header.PLAQUE) {
+            if (!PortoriumLogo.drawLoading(context, x + width / 2, y + 6, Math.min(148, width - 20), now)) {
+                BitmapCinzelFont.drawCentered(context, "METRAKRON", x + width / 2, y + 15, width - 20,
+                        .36F, 0, style.textColor(), true);
+            }
             y += OverlayLayout.LOGO_HEADER_HEIGHT;
         }
 
@@ -200,13 +203,19 @@ public final class MetrakronOverlayRenderer {
         int timerWidth = Math.min(width, OverlayLayout.PANEL_WIDTH);
         int timerLeft = centerX - timerWidth / 2;
         int textWidth = timerWidth - 20;
+        boolean compact = header == Header.NAME;
+        if (compact) {
+            // Only the original heading area changes. Keep the timer, progress bar and log at their usual positions.
+            BitmapCinzelFont.drawCentered(context, "METRAKRON", centerX, y + 3, textWidth,
+                    .16F, 0, style.textColor(), true);
+        }
         BitmapCinzelFont.drawCentered(
                 context,
                 OverlayCopy.heading(snapshot),
                 centerX,
-                y + 9,
+                y + (compact ? 13 : 9),
                 textWidth,
-                0.22F,
+                compact ? .19F : .22F,
                 0.40F,
                 style.textColor(),
                 true

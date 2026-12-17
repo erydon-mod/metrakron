@@ -1,12 +1,18 @@
 # Portorium branding
 
 The polished stone plaques, metal inlays and Cinzel lettering form the shared
-ERYDON family branding. Wide spaces use the full logo; compact square slots use
-the emblem. Use the animated version wherever the surface supports it, sized for
-the space and display scale. Static-only external slots, including Mod Menu
-icons, use a static emblem. Keep full-resolution masters outside runtime
-resources; ship purpose-sized exports. Collection 32x and 64x retain separate
-resolution lettering.
+ERYDON family branding.
+
+Use the full name plaque wherever someone could first encounter a mod or pack.
+This includes project lists on CurseForge and Modrinth. For square slots, use
+the approved full logo with transparent padding so both ends remain visible.
+The standard Mod Menu list reads a single PNG. Use the padded full name
+there. Keep the distinct 32x and 64x lettering on the resource packs.
+
+Reserve the emblem for places the user can reach only after seeing the
+product identified. Allow a rare exception if the full logo would genuinely
+be lost at the displayed size. Check the actual crop and try a better fit
+first. Keep a readable name alongside the artwork wherever possible.
 
 ## Written names
 
@@ -43,7 +49,9 @@ the same on-screen size as before. The 4096x3344 atlas is shared by both rendere
 The compact appearance-screen header uses the approved 64x64 animated emblem:
 40 frames at 20 fps, preserving its two-second loop, drawn in the existing
 14x14 square with smooth filtering only while that menu is visible. The
-512-pixel static emblem remains for static-only external icon slots.
+Fabric icon is a 512-pixel static square containing the full name.
+Both log renderers animate the six name plaques at 20 fps using separate
+96-pixel frames. Missing artwork falls back to the original log text.
 The README banner is the approved 480x143 animated full-logo GIF in
 `docs/branding/`; documentation assets are not included in runtime resources.
 The independent desktop helper starts with a 16 MiB heap and allows growth up
@@ -56,11 +64,12 @@ readings and must not be described as live Minecraft screenshots.
 
 ## Branding validation
 
-Use the approved animated full logo for wide README and custom GUI headers,
-and the animated emblem for compact custom GUI slots wherever animation is
-supported. Keep static square emblems in standard Fabric, Mod Menu and resource-
-pack selection slots. Preserve aspect ratio and the approved playback timing.
-Use purpose-sized 8-bit runtime exports; keep full-resolution artwork masters
+Check the logo at its displayed size, including in lists. Treat Mod Menu and
+the resource-pack selector as possible first encounters. Animate both full
+logos and emblems wherever supported. Use a still only for static displays.
+Preserve aspect ratio and timing. Current asset hashes verify the shipped
+files. Review the choice of artwork separately using the rule above.
+Use purpose-sized 8-bit runtime exports and keep full-resolution masters
 outside runtime resource directories. Documentation GIFs stay in `docs/branding`.
 
 Run `python -B tools/audit_branding.py` for the portable source audit. Its

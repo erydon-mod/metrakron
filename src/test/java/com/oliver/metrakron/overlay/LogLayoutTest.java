@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LogLayoutTest {
-    @Test void drawsFullNameArtworkForRecognisedTokensAndLeavesOtherTextReadable() throws IOException {
+    @Test void drawsFullNameArtworkForRecognisedTokensAndLeavesOtherTextReadable() {
         String message = "🪴 [WARN] ERYDON Daedalon.jar themelios:tile Lithotheca/Lithotecha metrakron Botanikos";
         var rows = layout(message, 180, true);
         assertEquals(1, rows.size());
@@ -19,14 +19,60 @@ class LogLayoutTest {
                         LogLogo.LITHOTHECA, LogLogo.LITHOTHECA, LogLogo.METRAKRON, LogLogo.BOTANIKOS),
                 rows.get(0).runs().stream().filter(run -> run.logo() != null).map(LogLayout.Run::logo).toList());
         assertEquals(LogSeverity.WARN, rows.get(0).severity());
+    }
+
+    @Test void bothDisplaysSelectTheSameFrameWithoutCopyingTheWholeSheet() throws IOException {
+        long now = System.nanoTime();
+        int decodedPixels = 0;
         for (LogLogo logo : LogLogo.values()) {
             try (var stream = LogLogo.class.getResourceAsStream(logo.resource())) {
                 assertNotNull(stream, logo.resource());
                 var image = ImageIO.read(stream);
-                assertEquals(logo.imageWidth(), image.getWidth());
-                assertEquals(logo.imageHeight(), image.getHeight());
-                assertTrue(image.getWidth() > image.getHeight());
+                assertEquals(logo.atlasWidth(), image.getWidth());
+                assertEquals(logo.atlasHeight(), image.getHeight());
+                decodedPixels += image.getWidth() * image.getHeight();
+                var renderer = LogoAnimation.DesktopRenderer.forLog(image, logo);
+                assertNotNull(renderer);
+                var reusable = renderer.frameImage(now);
+                assertEquals(LogLogo.FRAME_WIDTH, reusable.getWidth());
+                assertEquals(logo.frameHeight(), reusable.getHeight());
+                assertNotSame(image.getRaster().getDataBuffer(), reusable.getRaster().getDataBuffer());
+                int[] actual = ((java.awt.image.DataBufferInt) reusable.getRaster().getDataBuffer()).getData();
+                int[] expected = new int[LogLogo.FRAME_WIDTH * logo.frameHeight()];
+                int first = logo.frame(now);
+                for (int i = 0; i < logo.frames(); i++) {
+                    long time = now + i * 50_000_000L;
+                    int frame = logo.frame(time);
+                    assertEquals((first + i) % logo.frames(), frame);
+                    assertSame(reusable, renderer.frameImage(time));
+                    image.getRGB(logo.frameX(frame), logo.frameY(frame), LogLogo.FRAME_WIDTH,
+                            logo.frameHeight(), expected, 0, LogLogo.FRAME_WIDTH);
+                    assertArrayEquals(expected, actual, logo + " frame " + frame);
+                }
+                assertEquals(first, logo.frame(now + logo.frames() * 50_000_000L));
+                // Two occurrences of one product in the same paint must share the copied pixels.
+                var current = renderer.frameImage(now);
+                int pixel = current.getRGB(0, 0);
+                image.setRGB(logo.frameX(first), logo.frameY(first), ~pixel);
+                assertEquals(pixel, renderer.frameImage(now).getRGB(0, 0));
             }
+        }
+        assertTrue(decodedPixels * 4L < 11 * 1024 * 1024, "Keep all six log sheets below 11 MiB decoded");
+    }
+
+    @Test void layoutKeepsOriginalProportionsAndFallsBackWhenTheArtworkDoesNotFit() {
+        int[] heights = {53, 46, 44, 40, 38, 35};
+        for (LogLogo logo : LogLogo.values()) {
+            for (int height : new int[]{17, 19, 23}) {
+                assertEquals(height * 128.0 / heights[logo.ordinal()], logo.widthForHeight(height));
+            }
+            assertNull(LogoAnimation.DesktopRenderer.forLog(null, logo));
+            assertNull(LogoAnimation.DesktopRenderer.forLog(new java.awt.image.BufferedImage(1, 1,
+                    java.awt.image.BufferedImage.TYPE_INT_ARGB), logo));
+            var row = LogLayout.rows(snapshot(logo.name()), 2, 20, true, String::length,
+                    token -> token.widthForHeight(17)).get(0);
+            assertEquals(logo.name(), text(row));
+            assertEquals(1, row.slots());
         }
     }
 

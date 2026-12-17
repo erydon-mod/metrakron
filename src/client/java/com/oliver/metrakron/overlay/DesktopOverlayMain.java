@@ -100,7 +100,6 @@ public final class DesktopOverlayMain {
                 }
 
                 application.updateLoadingLog();
-                application.repaintIfVisible();
                 long nowNanos = System.nanoTime();
                 HelperStatus helperStatus = application.status(nowNanos);
                 boolean presentationChanged = helperStatus.revision != lastReportedRevision
@@ -175,6 +174,7 @@ public final class DesktopOverlayMain {
     private static final class OverlayApplication {
         private final JWindow window;
         private final OverlayPanel panel;
+        private final javax.swing.Timer animation;
         private final Path gameLog;
         private volatile boolean visible;
         private LatestLogFeed loadingLog;
@@ -182,6 +182,9 @@ public final class DesktopOverlayMain {
         private OverlayApplication(Path gameLog) {
             this.gameLog = gameLog;
             panel = new OverlayPanel();
+            // Keep painting at 20 fps independent of file polling and load measurements.
+            animation = new javax.swing.Timer((int) (LogoAnimation.FRAME_NANOS / 1_000_000L),
+                    event -> panel.repaint());
             if (!Toolkit.getDefaultToolkit().isAlwaysOnTopSupported()) {
                 throw new IllegalStateException("Always-on-top windows are not supported by this desktop");
             }
@@ -225,19 +228,15 @@ public final class DesktopOverlayMain {
                     window.setBounds(state.x(), state.y(), state.width(), state.height());
                     if (!window.isVisible()) {
                         window.setVisible(true);
+                        animation.start();
                     }
                     visible = true;
                 } else {
+                    animation.stop();
                     window.setVisible(false);
                     visible = false;
                 }
             });
-        }
-
-        private void repaintIfVisible() {
-            if (visible) {
-                SwingUtilities.invokeLater(panel::repaint);
-            }
         }
 
         private void updateLoadingLog() {
@@ -278,6 +277,7 @@ public final class DesktopOverlayMain {
         private void close() throws Exception {
             closeLoadingLog();
             SwingUtilities.invokeAndWait(() -> {
+                animation.stop();
                 window.setVisible(false);
                 window.dispose();
                 visible = false;
@@ -305,7 +305,7 @@ public final class DesktopOverlayMain {
         private final LogoAnimation.DesktopRenderer logoRenderer =
                 new LogoAnimation.DesktopRenderer(logoAtlas);
         private volatile LatestLogFeed.Snapshot loadingLogSnapshot;
-        private final Map<LogLogo, Optional<BufferedImage>> logLogos = new EnumMap<>(LogLogo.class);
+        private final Map<LogLogo, Optional<LogoAnimation.DesktopRenderer>> logLogos = new EnumMap<>(LogLogo.class);
         private LogLayoutKey logLayoutKey;
         private List<LogLayout.Row> logRows = List.of();
 
@@ -389,13 +389,15 @@ public final class DesktopOverlayMain {
             refreshAppearance();
             RenderText renderText;
             long renderRevision;
+            long nowNanos;
             long barElapsed;
             Long barAverage;
             synchronized (this) {
                 if (state == null || !state.active()) {
                     return;
                 }
-                long elapsedMillis = elapsedMillis(System.nanoTime());
+                nowNanos = System.nanoTime();
+                long elapsedMillis = elapsedMillis(nowNanos);
                 barElapsed = elapsedMillis;
                 barAverage = state.averageMillis();
                 renderText = new RenderText(
@@ -435,10 +437,12 @@ public final class DesktopOverlayMain {
                 );
                 drawPanel(context, panelWidth, panelHeight);
                 if (showLoadingLog) {
-                    drawLoadingLog(context, panelWidth);
+                    drawLoadingLog(context, panelWidth, nowNanos);
                     context.translate(DesktopOverlayLink.timerOffset(true), 0);
                 }
-                logoRenderer.draw(context, 34, 6, 148, 44, System.nanoTime());
+                if (!logoRenderer.draw(context, 34, 6, 148, 44, nowNanos)) {
+                    drawCentered(context, "METRAKRON", 33, 16F, 8F, new Color(appearance.textColor(), true), true);
+                }
                 drawCentered(context, renderText.heading, 18 + OverlayLayout.LOGO_HEADER_HEIGHT, 10.5F, 6.0F, new Color(appearance.textColor(), true), true);
                 if (bitmapTimer == null) {
                     drawCentered(context, renderText.timer, 51 + OverlayLayout.LOGO_HEADER_HEIGHT, 25.0F, 15.0F,
@@ -489,7 +493,7 @@ public final class DesktopOverlayMain {
             PolishedFrame.draw(context, width, height, appearance);
         }
 
-        private void drawLoadingLog(Graphics2D context, int panelWidth) {
+        private void drawLoadingLog(Graphics2D context, int panelWidth, long nowNanos) {
             int inset = OverlayLayout.LOG_INSET;
             int logWidth = panelWidth - 2 * inset;
             int logTop = DesktopOverlayLink.PANEL_HEIGHT + OverlayLayout.LOG_TOP_PADDING;
@@ -529,7 +533,8 @@ public final class DesktopOverlayMain {
                     int height = row.slots() * rowHeight;
                     int baseline = rowTop + (height - rowHeight) / 2 + textPixels;
                     for (LogLayout.Run run : row.runs()) {
-                        BufferedImage logo = run.logo() == null ? null : logLogo(run.logo());
+                        var renderer = run.logo() == null ? null : logLogo(run.logo());
+                        BufferedImage logo = renderer == null ? null : renderer.frameImage(nowNanos);
                         if (logo == null) {
                             log.drawString(run.text(), (float) run.x(), baseline);
                         } else {
@@ -545,9 +550,9 @@ public final class DesktopOverlayMain {
             }
         }
 
-        private BufferedImage logLogo(LogLogo logo) {
-            return logLogos.computeIfAbsent(logo, selected -> Optional.ofNullable(loadImage(selected.resource())))
-                    .orElse(null);
+        private LogoAnimation.DesktopRenderer logLogo(LogLogo logo) {
+            return logLogos.computeIfAbsent(logo, selected -> Optional.ofNullable(
+                    LogoAnimation.DesktopRenderer.forLog(loadImage(selected.resource()), selected))).orElse(null);
         }
 
         private record LogLayoutKey(LatestLogFeed.Snapshot snapshot, Font font, FontRenderContext fontContext,
