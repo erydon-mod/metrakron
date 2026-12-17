@@ -32,8 +32,9 @@ Mod Menu is optional; the timer still works without it.
 Turn on **Loading log** in Configure and choose **Save** to show recent messages
 in a black box below the timer during startup and world loading. Regular lines
 are white, warnings are orange, and up to five recent errors stay pinned at the
-top in red. ERYDON, Daedalon, Themelios, Lithotheca and Metrakron appear as
-their full-name logos. A line with logos takes two rows to keep the names legible.
+top in red. ERYDON, Daedalon, Themelios, Lithotheca, Metrakron and Botanikos
+appear as their full-name logos. A line with logos takes two rows to keep the
+names legible.
 **Log text** has three sizes for the messages and logos. Normal is the default
 and fits up to 20 rows. **Wrap log** fits long messages over several rows and
 is on by default. These settings affect the display only. The loading log

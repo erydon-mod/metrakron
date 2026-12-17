@@ -16,7 +16,7 @@ class LogLayoutTest {
         assertEquals(1, rows.size());
         assertEquals(message, text(rows.get(0)));
         assertEquals(List.of(LogLogo.ERYDON, LogLogo.DAEDALON, LogLogo.THEMELIOS,
-                        LogLogo.LITHOTHECA, LogLogo.LITHOTHECA, LogLogo.METRAKRON),
+                        LogLogo.LITHOTHECA, LogLogo.LITHOTHECA, LogLogo.METRAKRON, LogLogo.BOTANIKOS),
                 rows.get(0).runs().stream().filter(run -> run.logo() != null).map(LogLayout.Run::logo).toList());
         assertEquals(LogSeverity.WARN, rows.get(0).severity());
         for (LogLogo logo : LogLogo.values()) {
@@ -31,7 +31,7 @@ class LogLayoutTest {
     }
 
     @Test void ignoresEmbeddedNamesAndFallsBackToTextForUnavailableArt() {
-        String message = "preerydon daedalonium themelios12 Botanikos";
+        String message = "preerydon daedalonium themelios12 botanikosaurus";
         var row = layout(message, 120, true).get(0);
         assertEquals(1, row.runs().size());
         assertNull(row.runs().get(0).logo());

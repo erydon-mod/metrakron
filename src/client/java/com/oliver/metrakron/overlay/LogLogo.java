@@ -2,9 +2,9 @@ package com.oliver.metrakron.overlay;
 
 import java.util.Locale;
 
-/** Full-name Portorium plaques from the 128-pixel transparent marketing exports. */
+/** Full-name plaques from the 128-pixel transparent marketing exports. */
 public enum LogLogo {
-    ERYDON(53), DAEDALON(46), THEMELIOS(44), LITHOTHECA(40), METRAKRON(38);
+    ERYDON(53), DAEDALON(46), THEMELIOS(44), LITHOTHECA(40), METRAKRON(38), BOTANIKOS(35);
 
     private final int imageHeight;
     private final String resource;
