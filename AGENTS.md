@@ -62,8 +62,8 @@
 - Do not run `universalJar`, `auditUniversalJar`, adapter packaging tasks, or
   create a test JAR unless Oliver explicitly asks for a JAR, release, or
   universal-package deliverable.
-- When packaging is authorised, run `auditUniversalJar`, build twice from the
-  same inputs, and prove identical SHA-256 hashes before handoff.
+- When packaging is authorised, run `auditUniversalJar` once to build and
+  audit the universal JAR. Verify any installed copy against its SHA-256.
 - Use the isolated smoke clients for representative runtime checks. They must
   preserve the full production candidate list, replace only the selected
   adapter with its development-mapped equivalent, and run at that adapter's
