@@ -55,8 +55,8 @@ public final class AppearanceScreen extends PortoriumScreen {
             var values = AppearanceSettings.Stone.values();
             draft = draft.withFinish(values[(draft.stone().ordinal() + 1) % values.length], draft.metal());
         });
-        button(rightX, layout.rowY(0), rightWidth, "randomise_finish",
-                () -> draft = draft.randomiseFinish(ThreadLocalRandom.current()));
+        button(rightX, layout.rowY(0), rightWidth, "randomise_appearance",
+                () -> draft = draft.randomiseAppearance(ThreadLocalRandom.current()));
         button(x, layout.rowY(1), halfWidth, "font", () -> {
             var values = AppearanceSettings.Typeface.values();
             draft = new AppearanceSettings(draft.stone(), values[(draft.font().ordinal() + 1) % values.length],

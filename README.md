@@ -21,8 +21,9 @@ resolves icons within each mod's own container.
 With the matching **Mod Menu** installed, open **Mods → ERYDON Metrakron → Configure**.
 Choose all 27 ERYDON gallery stones, with pale Glacium as the default; classical Cinzel, clean Lato,
 or monospaced Space Mono type; and bronze or silver
-inlay. The preview updates immediately. Save applies the choices to future loads;
-**Randomise finish** previews a different combination of stone and inlay.
+inlay. The preview updates immediately. Save applies the choices to future loads.
+**Randomise appearance** previews a different font and a new combination of stone
+and inlay. It keeps your timer position and loading log settings.
 Cancel or Escape discards edits, and Reset restores the original choices.
 Text colour and an opposing drop shadow are selected automatically for readability.
 Stones retain their original colours, with no tint or colour wash; veined stones

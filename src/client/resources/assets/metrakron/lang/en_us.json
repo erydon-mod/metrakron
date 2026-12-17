@@ -1,6 +1,6 @@
 {
   "tooltip.metrakron.appearance.stone": "Preview the next stone for the timer panel.",
-  "tooltip.metrakron.appearance.randomise_finish": "Try a random combination of stone and inlay.",
+  "tooltip.metrakron.appearance.randomise_appearance": "Try a different font and a new combination of stone and inlay.",
   "tooltip.metrakron.appearance.font": "Cycle through Cinzel, Lato and Space Mono.",
   "tooltip.metrakron.appearance.metal": "Switch between bronze and silver inlays.",
   "tooltip.metrakron.appearance.position": "Move the timer to the next corner or edge midpoint.",
@@ -27,7 +27,7 @@
   "metrakron.log_export.empty": "No matches. Empty file saved to %s",
   "metrakron.log_export.source_missing": "Export failed: logs/latest.log was not found.",
   "metrakron.log_export.failed": "Export failed. Check that the log folder is available and writable.",
-  "metrakron.appearance.randomise_finish": "Randomise finish",
+  "metrakron.appearance.randomise_appearance": "Randomise appearance",
   "metrakron.appearance.log_text_size": "Log text: %s",
   "metrakron.appearance.wrap_log": "Wrap log: %s",
   "metrakron.appearance.small": "Small",

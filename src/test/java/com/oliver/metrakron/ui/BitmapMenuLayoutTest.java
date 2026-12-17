@@ -64,7 +64,7 @@ class BitmapMenuLayoutTest {
     @Test void everyMenuButtonHasLocalisedHelp() throws Exception {
         for (String locale : LANGUAGES) {
             var lang = language(locale);
-            for (String button : List.of("appearance.stone", "appearance.randomise_finish",
+            for (String button : List.of("appearance.stone", "appearance.randomise_appearance",
                     "appearance.font", "appearance.metal", "appearance.position", "appearance.loading_log",
                     "appearance.wrap_log", "appearance.log_text_size", "appearance.export_log",
                     "appearance.reset", "appearance.save", "appearance.cancel",

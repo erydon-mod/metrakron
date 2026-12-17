@@ -39,13 +39,16 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
         return new AppearanceSettings(nextStone, font, nextMetal, position, showLoadingLog, logTextSize, wrapLogLines);
     }
 
-    public AppearanceSettings randomiseFinish(RandomGenerator random) {
+    public AppearanceSettings randomiseAppearance(RandomGenerator random) {
         var stones = Stone.values();
         var metals = Metal.values();
+        var fonts = Typeface.values();
         int count = stones.length * metals.length;
         int current = stone.ordinal() * metals.length + metal.ordinal();
         int next = (current + random.nextInt(1, count)) % count;
-        return withFinish(stones[next / metals.length], metals[next % metals.length]);
+        var nextFont = fonts[(font.ordinal() + random.nextInt(1, fonts.length)) % fonts.length];
+        return new AppearanceSettings(stones[next / metals.length], nextFont, metals[next % metals.length],
+                position, showLoadingLog, logTextSize, wrapLogLines);
     }
 
     public String fontId() { return font.name().toLowerCase(java.util.Locale.ROOT); }

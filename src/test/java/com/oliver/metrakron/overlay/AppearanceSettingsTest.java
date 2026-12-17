@@ -73,15 +73,19 @@ class AppearanceSettingsTest {
         assertTrue(AppearanceSettings.read(file).wrapLogLines());
         assertEquals(AppearanceSettings.LogTextSize.NORMAL, AppearanceSettings.read(file).logTextSize());
     }
-    @Test void randomisingChangesTheFinishAndKeepsOtherPreferences() {
+    @Test void randomisingChangesTheFontAndFinishAndKeepsPositionAndLogPreferences() {
         var random = new Random(412);
         var current = new AppearanceSettings(AppearanceSettings.Stone.NERIUM, AppearanceSettings.Typeface.LATO,
                 AppearanceSettings.Metal.SILVER, OverlayPosition.TOP_RIGHT, true,
                 AppearanceSettings.LogTextSize.LARGE, false);
         for (int pick = 0; pick < 64; pick++) {
-            var next = current.randomiseFinish(random);
-            assertNotEquals(current, next);
-            assertEquals(current.withFinish(next.stone(), next.metal()), next);
+            var next = current.randomiseAppearance(random);
+            assertNotEquals(current.font(), next.font());
+            assertTrue(current.stone() != next.stone() || current.metal() != next.metal());
+            assertEquals(current.position(), next.position());
+            assertEquals(current.showLoadingLog(), next.showLoadingLog());
+            assertEquals(current.logTextSize(), next.logTextSize());
+            assertEquals(current.wrapLogLines(), next.wrapLogLines());
             current = next;
         }
     }
