@@ -12,8 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
 
 //? if >=26.1 {
 /*import net.minecraft.client.gui.screens.Screen;
@@ -34,14 +32,13 @@ import net.minecraft.client.gui.DrawContext;
 *///?}
 //?}
 
-final class LogExportScreen extends Screen {
+final class LogExportScreen extends PortoriumScreen {
     private static final int MAX_WIDTH = 284;
     private static final int CONTENT_HEIGHT = 138;
     private static final int LINE_HEIGHT = 10;
 
     private final Screen parent;
     private final boolean silver;
-    private final List<Control> controls = new ArrayList<>();
     private final List<Runnable> refreshButtons = new ArrayList<>();
     private CompletableFuture<ExportResult> pending;
     private String status = "source";
@@ -51,7 +48,6 @@ final class LogExportScreen extends Screen {
     private int contentWidth;
 
     private record ExportResult(String relativeFile, boolean empty) {}
-    private record Control(int x, int y, int width, BooleanSupplier focused, Supplier<String> text) {}
 
     LogExportScreen(Screen parent, boolean silver) {
         super(label("title"));
@@ -60,8 +56,8 @@ final class LogExportScreen extends Screen {
     }
 
     @Override protected void init() {
+        super.init();
         refreshButtons.clear();
-        controls.clear();
         contentWidth = Math.max(1, Math.min(MAX_WIDTH, width - 24));
         left = (width - contentWidth) / 2;
         top = Math.max(4, (height - CONTENT_HEIGHT) / 2);
@@ -86,7 +82,7 @@ final class LogExportScreen extends Screen {
         /*var widget = addDrawableChild(new ButtonWidget(x, y, width, 20, label(key), b -> action.run()));
         *///?}
         refreshButtons.add(() -> widget.active = pending == null);
-        controls.add(new Control(x, y, width, widget::isFocused, () -> widget.getMessage().getString()));
+        registerControl(x, y, width, widget, "log_export." + key);
     }
 
     private void export(Selection selection) {
@@ -153,13 +149,6 @@ final class LogExportScreen extends Screen {
         //?}
         BitmapCinzelFont.drawMenuLabel(context, title.getString(), width / 2, top + 13,
                 contentWidth, 14, .23F, 0xFF1F1F1F);
-        // Native buttons handle focus, narration and input. Draw only their branded presentation.
-        for (Control control : controls) {
-            boolean hovered = mouseX >= control.x && mouseX < control.x + control.width
-                    && mouseY >= control.y && mouseY < control.y + 20;
-            PortoriumSurfaces.menuButton(context, control.x, control.y, control.width,
-                    control.text.get(), hovered || control.focused.getAsBoolean(), pending == null, silver);
-        }
         var result = relativeFile == null ? label(status) : label(status, relativeFile);
         int y = top + 80;
         //? if >=26.1 {
@@ -174,6 +163,7 @@ final class LogExportScreen extends Screen {
         *///?}
             y += LINE_HEIGHT;
         }
+        drawControls(context, mouseX, mouseY, silver);
     }
 
     //? if >=26.1 {

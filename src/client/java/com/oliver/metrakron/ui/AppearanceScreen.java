@@ -28,15 +28,12 @@ import net.minecraft.client.gui.DrawContext;
 //?}
 
 /** A deliberately small, keyboard-accessible appearance editor. Escape cancels. */
-public final class AppearanceScreen extends Screen {
+public final class AppearanceScreen extends PortoriumScreen {
     private final Screen parent;
     private final AppearanceSettings original;
     private AppearanceSettings draft;
     private boolean saved;
     private boolean saveFailed;
-    private record Control(int x, int y, int width, java.util.function.BooleanSupplier focused,
-                           java.util.function.Supplier<String> text) { }
-    private final java.util.List<Control> controls = new java.util.ArrayList<>();
     private final java.util.List<Runnable> refreshLabels = new java.util.ArrayList<>();
 
     public AppearanceScreen(Screen parent) {
@@ -47,8 +44,8 @@ public final class AppearanceScreen extends Screen {
     }
 
     @Override protected void init() {
+        super.init();
         refreshLabels.clear();
-        controls.clear();
         var layout = AppearanceLayout.fit(width, height);
         int x = layout.controlX(), controlWidth = layout.controlWidth();
         int halfWidth = (controlWidth - 4) / 2;
@@ -118,7 +115,7 @@ public final class AppearanceScreen extends Screen {
         addDrawableChild(widget);
         *///?}
         refreshLabels.add(() -> widget.setMessage(label(key)));
-        controls.add(new Control(x, y, w, widget::isFocused, () -> widget.getMessage().getString()));
+        registerControl(x, y, w, widget, "appearance." + key);
     }
 
     private void changed(String key, Runnable action) {
@@ -167,15 +164,7 @@ public final class AppearanceScreen extends Screen {
         else MetrakronOverlayRenderer.drawFinishSwatch(context, layout.finishSwatchX(), top + 1, 16, 14);
         BitmapCinzelFont.drawMenuLabel(context, title.getString(), layout.titleCenterX(),
                 layout.titleCenterY(), layout.titleWidth(), 14, .23F, 0xFF1F1F1F);
-        // Render controls only here. The registered native widgets still handle
-        // clicks, keyboard focus and narration, but their default render pass
-        // would also draw vanilla labels beneath our custom lettering.
-        for (Control control : controls) {
-            boolean hovered = mouseX >= control.x && mouseX < control.x + control.width
-                    && mouseY >= control.y && mouseY < control.y + AppearanceLayout.CONTROL_HEIGHT;
-            PortoriumSurfaces.menuButton(context, control.x, control.y, control.width, control.text.get(),
-                    hovered || control.focused.getAsBoolean(), true, draft.metal() == AppearanceSettings.Metal.SILVER);
-        }
+        drawControls(context, mouseX, mouseY, draft.metal() == AppearanceSettings.Metal.SILVER);
     }
 
     //? if >=26.1 {

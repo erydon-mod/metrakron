@@ -61,6 +61,20 @@ class BitmapMenuLayoutTest {
         return values;
     }
 
+    @Test void everyMenuButtonHasLocalisedHelp() throws Exception {
+        for (String locale : LANGUAGES) {
+            var lang = language(locale);
+            for (String button : List.of("appearance.stone", "appearance.randomise_finish",
+                    "appearance.font", "appearance.metal", "appearance.position", "appearance.loading_log",
+                    "appearance.wrap_log", "appearance.log_text_size", "appearance.export_log",
+                    "appearance.reset", "appearance.save", "appearance.cancel",
+                    "log_export.warnings", "log_export.errors", "log_export.both", "log_export.back")) {
+                String key = "tooltip.metrakron." + button;
+                assertTrue(lang.has(key) && !lang.get(key).getAsString().isBlank(), locale + " " + key);
+            }
+        }
+    }
+
     @Test void actualInkIsCenteredAndEveryTranslatedLabelFitsNarrowControls() throws Exception {
         for (String name : FONTS) {
             var font = font(name);

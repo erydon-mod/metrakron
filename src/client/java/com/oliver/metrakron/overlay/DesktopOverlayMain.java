@@ -4,6 +4,7 @@ import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 import javax.swing.JWindow;
 import javax.swing.SwingUtilities;
+import javax.swing.ToolTipManager;
 import java.awt.Color;
 import java.awt.BasicStroke;
 import java.awt.Cursor;
@@ -334,7 +335,7 @@ public final class DesktopOverlayMain {
             MouseAdapter linkMouse = new MouseAdapter() {
                 @Override
                 public void mouseMoved(MouseEvent event) {
-                    updateLinkHover(event.getX(), event.getY());
+                    setLinkHovered(isOverLink(event));
                 }
 
                 @Override
@@ -360,6 +361,7 @@ public final class DesktopOverlayMain {
             };
             addMouseListener(linkMouse);
             addMouseMotionListener(linkMouse);
+            ToolTipManager.sharedInstance().registerComponent(this);
         }
 
         private synchronized void apply(OverlayState newState, long nowNanos) {
@@ -585,16 +587,20 @@ public final class DesktopOverlayMain {
             context.setStroke(previousStroke);
         }
 
-        private void updateLinkHover(int x, int y) {
-            setLinkHovered(DesktopOverlayLink.isPointerOver(
-                    x,
-                    y,
+        @Override public String getToolTipText(MouseEvent event) {
+            return isOverLink(event) ? DesktopOverlayLink.TARGET.toString() : null;
+        }
+
+        private boolean isOverLink(MouseEvent event) {
+            return DesktopOverlayLink.isPointerOver(
+                    event.getX(),
+                    event.getY(),
                     getWidth(),
                     getHeight(),
                     linkLeft,
                     linkRight,
                     appearance != null && appearance.showLoadingLog()
-            ));
+            );
         }
 
         private void setLinkHovered(boolean hovered) {
