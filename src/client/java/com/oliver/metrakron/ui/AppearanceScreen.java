@@ -3,10 +3,11 @@ package com.oliver.metrakron.ui;
 import com.oliver.metrakron.MetrakronClient;
 import com.oliver.metrakron.overlay.AppearanceSettings;
 import com.oliver.metrakron.overlay.OverlayPosition;
-import com.oliver.metrakron.overlay.BronzeFrameStyle;
 import com.oliver.metrakron.timing.LoadSnapshot;
 import com.oliver.metrakron.timing.LoadStage;
 import com.oliver.metrakron.timing.LoadActivity;
+
+import java.util.concurrent.ThreadLocalRandom;
 //? if >=26.1 {
 /*import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
@@ -49,55 +50,71 @@ public final class AppearanceScreen extends Screen {
         refreshLabels.clear();
         controls.clear();
         var layout = AppearanceLayout.fit(width, height);
-        int x = layout.controlX(), y = layout.firstControlY(), controlWidth = layout.controlWidth();
-        button(x, y, controlWidth, "stone", () -> {
+        int x = layout.controlX(), controlWidth = layout.controlWidth();
+        int halfWidth = (controlWidth - 4) / 2;
+        int rightX = x + halfWidth + 4;
+        int rightWidth = controlWidth - halfWidth - 4;
+        button(x, layout.rowY(0), halfWidth, "stone", () -> {
             var values = AppearanceSettings.Stone.values();
-            draft = new AppearanceSettings(values[(draft.stone().ordinal() + 1) % values.length],
-                    draft.font(), draft.metal(), draft.position(), draft.showLoadingLog());
+            draft = draft.withFinish(values[(draft.stone().ordinal() + 1) % values.length], draft.metal());
         });
-        button(x, y + 24, controlWidth, "font", () -> {
+        button(rightX, layout.rowY(0), rightWidth, "randomise_finish",
+                () -> draft = draft.randomiseFinish(ThreadLocalRandom.current()));
+        button(x, layout.rowY(1), halfWidth, "font", () -> {
             var values = AppearanceSettings.Typeface.values();
             draft = new AppearanceSettings(draft.stone(), values[(draft.font().ordinal() + 1) % values.length],
-                    draft.metal(), draft.position(), draft.showLoadingLog());
+                    draft.metal(), draft.position(), draft.showLoadingLog(), draft.logTextSize(), draft.wrapLogLines());
         });
-        int halfWidth = (controlWidth - 4) / 2;
-        button(x, y + 48, halfWidth, "metal", () -> {
+        button(rightX, layout.rowY(1), rightWidth, "metal", () -> {
             var values = AppearanceSettings.Metal.values();
-            draft = new AppearanceSettings(draft.stone(), draft.font(),
-                    values[(draft.metal().ordinal() + 1) % values.length], draft.position(), draft.showLoadingLog());
+            draft = draft.withFinish(draft.stone(), values[(draft.metal().ordinal() + 1) % values.length]);
         });
-        button(x + halfWidth + 4, y + 48, controlWidth - halfWidth - 4, "loading_log",
-                () -> draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
-                        draft.position(), !draft.showLoadingLog()));
-        int exportWidth = (controlWidth - 4) / 3;
-        int positionWidth = controlWidth - exportWidth - 4;
-        button(x, y + 72, positionWidth, "position", () -> {
+        button(x, layout.rowY(2), controlWidth, "position", () -> {
             var values = OverlayPosition.values();
             draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
-                    values[(draft.position().ordinal() + 1) % values.length], draft.showLoadingLog());
+                    values[(draft.position().ordinal() + 1) % values.length], draft.showLoadingLog(),
+                    draft.logTextSize(), draft.wrapLogLines());
         });
-        button(x + positionWidth + 4, y + 72, exportWidth, "export_log", this::openLogExport);
+        button(x, layout.rowY(3), halfWidth, "loading_log",
+                () -> draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
+                        draft.position(), !draft.showLoadingLog(), draft.logTextSize(), draft.wrapLogLines()));
+        button(rightX, layout.rowY(3), rightWidth, "wrap_log",
+                () -> draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(),
+                        draft.position(), draft.showLoadingLog(), draft.logTextSize(), !draft.wrapLogLines()));
+
+        int exportWidth = (controlWidth - 4) / 3;
+        int sizeWidth = controlWidth - exportWidth - 4;
+        button(x, layout.rowY(4), sizeWidth, "log_text_size", () -> {
+            var values = AppearanceSettings.LogTextSize.values();
+            var next = values[(draft.logTextSize().ordinal() + 1) % values.length];
+            draft = new AppearanceSettings(draft.stone(), draft.font(), draft.metal(), draft.position(),
+                    draft.showLoadingLog(), next, draft.wrapLogLines());
+        });
+        button(x + sizeWidth + 4, layout.rowY(4), exportWidth, "export_log", this::openLogExport);
+
+        int footerY = layout.rowY(AppearanceLayout.CONTROL_ROWS - 1);
         int footerWidth = layout.footerWidth();
-        button(x, y + 100, footerWidth, "reset", () -> draft = AppearanceSettings.DEFAULT);
-        button(x + footerWidth + 6, y + 100, footerWidth, "save", () -> {
+        button(x, footerY, footerWidth, "reset", () -> draft = AppearanceSettings.DEFAULT);
+        button(x + footerWidth + 6, footerY, footerWidth, "save", () -> {
             try { draft.save(AppearanceConfig.path()); saved = true; leave(); }
             catch (java.io.IOException e) {
                 saveFailed = true;
                 MetrakronClient.LOGGER.warn("Unable to save Metrakron appearance", e);
             }
         });
-        button(x + controlWidth - footerWidth, y + 100, footerWidth, "cancel", this::leave);
+        button(x + controlWidth - footerWidth, footerY, footerWidth, "cancel", this::leave);
     }
 
     private void button(int x, int y, int w, String key, Runnable action) {
+        int h = AppearanceLayout.CONTROL_HEIGHT;
         //? if >=26.1 {
-        /*var widget = Button.builder(label(key), b -> changed(key, action)).bounds(x, y, w, 20).build();
+        /*var widget = Button.builder(label(key), b -> changed(key, action)).bounds(x, y, w, h).build();
         addRenderableWidget(widget);
         *///?} else if >=1.19.3 {
-        var widget = ButtonWidget.builder(label(key), b -> changed(key, action)).dimensions(x, y, w, 20).build();
+        var widget = ButtonWidget.builder(label(key), b -> changed(key, action)).dimensions(x, y, w, h).build();
         addDrawableChild(widget);
         //?} else {
-        /*var widget = new ButtonWidget(x, y, w, 20, label(key), b -> changed(key, action));
+        /*var widget = new ButtonWidget(x, y, w, h, label(key), b -> changed(key, action));
         addDrawableChild(widget);
         *///?}
         refreshLabels.add(() -> widget.setMessage(label(key)));
@@ -121,6 +138,8 @@ public final class AppearanceScreen extends Screen {
             case "metal" -> draft.metal().name();
             case "position" -> draft.position().name();
             case "loading_log" -> draft.showLoadingLog() ? "on" : "off";
+            case "wrap_log" -> draft.wrapLogLines() ? "on" : "off";
+            case "log_text_size" -> draft.logTextSize().name();
             default -> null;
         };
         if (key.equals("save") && saveFailed) return t("metrakron.appearance.save_failed");
@@ -144,15 +163,8 @@ public final class AppearanceScreen extends Screen {
         PortoriumLogo.draw(context, header > 0 ? width / 2 : layout.controlX() + 108, top, header);
         if (layout.showPreview()) MetrakronOverlayRenderer.drawPreviewAt(context,
                 new LoadSnapshot(true, LoadStage.STARTUP, 1, 15_000, 60_000L, LoadActivity.STARTUP_RESOURCES),
-                layout.controlX(), top + header + 18, layout.controlWidth());
-        else {
-            // The usual preview initializes the atlas; compact menus still need the selected font.
-            //? if >=26.1 {
-            /*BitmapCinzelFont.initialize(minecraft);
-            *///?} else {
-            BitmapCinzelFont.initialize(client);
-            //?}
-        }
+                layout.controlX(), layout.previewY(), layout.controlWidth());
+        else MetrakronOverlayRenderer.drawFinishSwatch(context, layout.finishSwatchX(), top + 1, 16, 14);
         BitmapCinzelFont.drawMenuLabel(context, title.getString(), layout.titleCenterX(),
                 layout.titleCenterY(), layout.titleWidth(), 14, .23F, 0xFF1F1F1F);
         // Render controls only here. The registered native widgets still handle
@@ -160,7 +172,7 @@ public final class AppearanceScreen extends Screen {
         // would also draw vanilla labels beneath our custom lettering.
         for (Control control : controls) {
             boolean hovered = mouseX >= control.x && mouseX < control.x + control.width
-                    && mouseY >= control.y && mouseY < control.y + 20;
+                    && mouseY >= control.y && mouseY < control.y + AppearanceLayout.CONTROL_HEIGHT;
             PortoriumSurfaces.menuButton(context, control.x, control.y, control.width, control.text.get(),
                     hovered || control.focused.getAsBoolean(), true, draft.metal() == AppearanceSettings.Metal.SILVER);
         }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.util.Properties;
+import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AppearanceSettingsTest {
@@ -51,6 +52,38 @@ class AppearanceSettingsTest {
 
         previous.save(file);
         assertEquals(previous, AppearanceSettings.read(file));
+    }
+    @Test void logTextSizeAndWrappingPersistAndOlderConfigsUseDefaults() throws Exception {
+        Path file = directory.resolve("appearance.properties");
+        Files.writeString(file, "stone=NERIUM\nfont=LATO\nmetal=SILVER\nposition=TOP_RIGHT\nshowLoadingLog=true\n");
+        var previous = AppearanceSettings.read(file);
+        assertTrue(previous.showLoadingLog());
+        assertTrue(previous.wrapLogLines());
+        assertEquals(AppearanceSettings.LogTextSize.NORMAL, previous.logTextSize());
+
+        for (var size : AppearanceSettings.LogTextSize.values()) {
+            for (boolean wrap : new boolean[]{true, false}) {
+                var selected = new AppearanceSettings(previous.stone(), previous.font(), previous.metal(),
+                        previous.position(), previous.showLoadingLog(), size, wrap);
+                selected.save(file);
+                assertEquals(selected, AppearanceSettings.read(file));
+            }
+        }
+        Files.writeString(file, "logTextSize=INVALID\nwrapLogLines=INVALID\n");
+        assertTrue(AppearanceSettings.read(file).wrapLogLines());
+        assertEquals(AppearanceSettings.LogTextSize.NORMAL, AppearanceSettings.read(file).logTextSize());
+    }
+    @Test void randomisingChangesTheFinishAndKeepsOtherPreferences() {
+        var random = new Random(412);
+        var current = new AppearanceSettings(AppearanceSettings.Stone.NERIUM, AppearanceSettings.Typeface.LATO,
+                AppearanceSettings.Metal.SILVER, OverlayPosition.TOP_RIGHT, true,
+                AppearanceSettings.LogTextSize.LARGE, false);
+        for (int pick = 0; pick < 64; pick++) {
+            var next = current.randomiseFinish(random);
+            assertNotEquals(current, next);
+            assertEquals(current.withFinish(next.stone(), next.metal()), next);
+            current = next;
+        }
     }
     @Test void countdownUsesOnlyOwnEstimateAndClamps() {
         assertEquals(1, CountdownBar.remaining(0, 1000L));

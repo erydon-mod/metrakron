@@ -22,17 +22,22 @@ With the matching **Mod Menu** installed, open **Mods → ERYDON Metrakron → C
 Choose all 27 ERYDON gallery stones, with pale Glacium as the default; classical Cinzel, clean Lato,
 or monospaced Space Mono type; and bronze or silver
 inlay. The preview updates immediately. Save applies the choices to future loads;
+**Randomise finish** previews a different combination of stone and inlay.
 Cancel or Escape discards edits, and Reset restores the original choices.
 Text colour and an opposing drop shadow are selected automatically for readability.
 Stones retain their original colours, with no tint or colour wash; veined stones
 remain available and pale Glacium is the default.
 Mod Menu is optional; the timer still works without it.
 
-Turn on **Loading log** in Configure and choose **Save** to show up to 20 lines
+Turn on **Loading log** in Configure and choose **Save** to show recent messages
 in a black box below the timer during startup and world loading. Regular lines
 are white, warnings are orange, and up to five recent errors stay pinned at the
-top in red. ERYDON, Daedalon, Themelios, Lithotheca, and Botanikos appear in raised
-bronze. The setting defaults to off.
+top in red. ERYDON, Daedalon, Themelios, Lithotheca and Metrakron appear as
+their full-name logos. A line with logos takes two rows to keep the names legible.
+**Log text** has three sizes for the messages and logos. Normal is the default
+and fits up to 20 rows. **Wrap log** fits long messages over several rows and
+is on by default. These settings affect the display only. The loading log
+defaults to off.
 
 Use **Export log** in Configure to save warnings, errors, or both from the
 current Minecraft log. The export includes any attached stack traces and is

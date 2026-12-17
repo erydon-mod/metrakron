@@ -11,11 +11,11 @@ public final class OverlayLayout {
     public static final int LOG_BOX_PADDING = 4;
     public static final int LOG_BACKGROUND = 0xFF000000;
     public static final int LOG_TOP_PADDING = 8;
-    public static final int LOG_LINE_HEIGHT = 10;
+    public static final int LOG_CONTENT_HEIGHT = 200;
     public static final int LOG_BOTTOM_PADDING = 8;
     public static final int LOG_MAX_LINES = LatestLogFeed.MAX_LINES;
     public static final int LOG_SECTION_HEIGHT = LOG_TOP_PADDING
-            + LOG_MAX_LINES * LOG_LINE_HEIGHT + LOG_BOTTOM_PADDING;
+            + LOG_CONTENT_HEIGHT + LOG_BOTTOM_PADDING;
 
     static int panelWidth(boolean showLoadingLog) {
         return showLoadingLog ? LOG_PANEL_WIDTH : PANEL_WIDTH;

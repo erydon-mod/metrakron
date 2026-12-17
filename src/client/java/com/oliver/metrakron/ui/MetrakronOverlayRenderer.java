@@ -1,11 +1,10 @@
 package com.oliver.metrakron.ui;
 
 import com.oliver.metrakron.MetrakronClient;
-import com.oliver.metrakron.overlay.BronzeFrameStyle;
 import com.oliver.metrakron.overlay.AppearanceSettings;
 import com.oliver.metrakron.overlay.CountdownBar;
 import com.oliver.metrakron.overlay.LatestLogFeed;
-import com.oliver.metrakron.overlay.LoadingLogLine;
+import com.oliver.metrakron.overlay.LogLayout;
 import com.oliver.metrakron.overlay.OverlayClock;
 import com.oliver.metrakron.overlay.OverlayLayout;
 import com.oliver.metrakron.overlay.StoneCrop;
@@ -47,7 +46,6 @@ public final class MetrakronOverlayRenderer {
             MetrakronClient.MOD_ID,
             "dynamic/nerium_panel"
     );
-    private static final float LOG_TEXT_SCALE = 0.18F;
     private static final int TIMER = 0xFFFFC65A;
     private static final int DETAIL = 0xFFD7C8B2;
     private static final int MAX_INITIALIZATION_ATTEMPTS = 5;
@@ -60,7 +58,10 @@ public final class MetrakronOverlayRenderer {
     private static int stoneWidth = 1024, stoneHeight = 1024;
     private static LatestLogFeed.Snapshot displayedLogSnapshot;
     private static int displayedLogRows;
-    private static List<LoadingLogLine> displayedLogLines = List.of();
+    private static int displayedLogWidth;
+    private static int displayedReadyLogos;
+    private static AppearanceSettings displayedLogStyle;
+    private static List<LogLayout.Row> displayedLogLines = List.of();
 
     private MetrakronOverlayRenderer() {
     }
@@ -92,37 +93,66 @@ public final class MetrakronOverlayRenderer {
         AppearanceSettings style = AppearanceSettings.current();
         int availableHeight = screenHeight - OverlayLayout.MARGIN * 2;
         int logPadding = OverlayLayout.LOG_TOP_PADDING + OverlayLayout.LOG_BOTTOM_PADDING;
-        int minimumLogHeight = logPadding + OverlayLayout.LOG_LINE_HEIGHT;
+        int textPixels = style.logTextSize().pixels();
+        int rowHeight = textPixels + 2;
+        int logoHeight = LogLayout.logoHeight(rowHeight);
+        int minimumLogHeight = logPadding + rowHeight;
         boolean branded = availableHeight >= OverlayLayout.PANEL_HEIGHT
                 + (style.showLoadingLog() ? minimumLogHeight : 0);
         int timerHeight = branded ? OverlayLayout.PANEL_HEIGHT : OverlayLayout.CONTENT_HEIGHT;
         int logRows = style.showLoadingLog()
                 ? Math.min(OverlayLayout.LOG_MAX_LINES,
-                        Math.max(0, availableHeight - timerHeight - logPadding) / OverlayLayout.LOG_LINE_HEIGHT)
+                        Math.min(OverlayLayout.LOG_CONTENT_HEIGHT,
+                                Math.max(0, availableHeight - timerHeight - logPadding)) / rowHeight)
                 : 0;
         int preferredWidth = logRows > 0 ? OverlayLayout.LOG_PANEL_WIDTH : OverlayLayout.PANEL_WIDTH;
         int width = Math.min(preferredWidth, screenWidth - OverlayLayout.MARGIN * 2);
-        int height = timerHeight + (logRows > 0 ? logPadding + logRows * OverlayLayout.LOG_LINE_HEIGHT : 0);
+        int height = timerHeight + (logRows > 0 ? logPadding + logRows * rowHeight : 0);
         var bounds = style.position().place(screenWidth, screenHeight, width, height, OverlayLayout.MARGIN);
         drawContent(context, snapshot, bounds.x(), bounds.y(), width, height, branded);
-        if (logSnapshot != displayedLogSnapshot || logRows != displayedLogRows) {
+        if (logRows == 0) {
+            displayedLogSnapshot = null;
+            displayedLogLines = List.of();
+            return;
+        }
+
+        int left = bounds.x() + OverlayLayout.LOG_INSET;
+        int top = bounds.y() + timerHeight + OverlayLayout.LOG_TOP_PADDING;
+        int logWidth = width - OverlayLayout.LOG_INSET * 2;
+        int padding = OverlayLayout.LOG_BOX_PADDING;
+        context.fill(left - padding, top - padding, left + logWidth + padding,
+                top + logRows * rowHeight + padding, OverlayLayout.LOG_BACKGROUND);
+        if (logSnapshot == null || !BitmapCinzelFont.isReady()) return;
+
+        int readyLogos = LogLogoTextures.initialize();
+        float textScale = BitmapCinzelFont.logTextScale(textPixels, rowHeight);
+        if (logSnapshot != displayedLogSnapshot || logRows != displayedLogRows || logWidth != displayedLogWidth
+                || !style.equals(displayedLogStyle) || readyLogos != displayedReadyLogos) {
             displayedLogSnapshot = logSnapshot;
             displayedLogRows = logRows;
-            displayedLogLines = logSnapshot == null || logRows == 0 ? List.of() : logSnapshot.displayLines(logRows);
+            displayedLogWidth = logWidth;
+            displayedLogStyle = style;
+            displayedReadyLogos = readyLogos;
+            displayedLogLines = LogLayout.rows(logSnapshot, logRows, logWidth, style.wrapLogLines(),
+                    value -> BitmapCinzelFont.measureLogText(value, textScale),
+                    logo -> LogLogoTextures.width(logo, logoHeight));
         }
-        if (logRows > 0) {
-            int left = bounds.x() + OverlayLayout.LOG_INSET;
-            int top = bounds.y() + timerHeight + OverlayLayout.LOG_TOP_PADDING;
-            int logWidth = width - OverlayLayout.LOG_INSET * 2;
-            int padding = OverlayLayout.LOG_BOX_PADDING;
-            context.fill(left - padding, top - padding, left + logWidth + padding,
-                    top + logRows * OverlayLayout.LOG_LINE_HEIGHT + padding, OverlayLayout.LOG_BACKGROUND);
-            int row = 0;
-            for (LoadingLogLine line : displayedLogLines) {
-                BitmapCinzelFont.drawLeftFitted(context, line, left,
-                        top + row * OverlayLayout.LOG_LINE_HEIGHT, logWidth, LOG_TEXT_SCALE);
-                row++;
+
+        int rowTop = top;
+        for (LogLayout.Row row : displayedLogLines) {
+            int rowPixels = rowHeight * row.slots();
+            int textTop = rowTop + (rowPixels - rowHeight) / 2;
+            for (var run : row.runs()) {
+                if (run.logo() != null) {
+                    int runLeft = (int) Math.round(run.x());
+                    int runRight = (int) Math.round(run.x() + run.width());
+                    LogLogoTextures.draw(context, run.logo(), left + runLeft, rowTop, runRight - runLeft, logoHeight);
+                } else {
+                    BitmapCinzelFont.drawLogText(context, run.text(), left + (float) run.x(),
+                            textTop, textScale, row.severity().argb());
+                }
             }
+            rowTop += rowPixels;
         }
     }
 
@@ -134,6 +164,17 @@ public final class MetrakronOverlayRenderer {
     /*public static void drawPreviewAt(LegacyDrawContext context, LoadSnapshot snapshot, int x, int y, int width) {
     *///?}
         drawContent(context, snapshot, x, y, width, OverlayLayout.CONTENT_HEIGHT, false);
+    }
+
+    //? if >=26.1 {
+    /*public static void drawFinishSwatch(GuiGraphicsExtractor context, int x, int y, int width, int height) {
+    *///?} else if >=1.20 {
+    public static void drawFinishSwatch(DrawContext context, int x, int y, int width, int height) {
+    //?} else {
+    /*public static void drawFinishSwatch(LegacyDrawContext context, int x, int y, int width, int height) {
+    *///?}
+        ensureInitialized();
+        drawRecessedPanel(context, x, y, width, height);
     }
 
     //? if >=26.1 {
@@ -285,13 +326,15 @@ public final class MetrakronOverlayRenderer {
 
     private static void ensureInitialized() {
         AppearanceSettings selected = AppearanceSettings.current();
-        if (!selected.equals(loadedAppearance)) {
+        boolean stoneChanged = loadedAppearance == null || selected.stone() != loadedAppearance.stone();
+        boolean fontChanged = loadedAppearance == null || selected.font() != loadedAppearance.font();
+        if (stoneChanged || fontChanged) {
             loadedAppearance = selected;
-            neriumTextureReady = false;
+            if (stoneChanged) neriumTextureReady = false;
             initializationAttempts = 0;
             nextInitializationAttemptNanos = 0;
         }
-        if (BitmapCinzelFont.isReady() && neriumTextureReady) {
+        if (BitmapCinzelFont.isReady() && neriumTextureReady && !fontChanged) {
             return;
         }
         long nowNanos = System.nanoTime();

@@ -3,6 +3,41 @@
   "project": "ERYDON Metrakron",
   "assets": [
     {
+      "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_daedalon.png",
+      "role": "log_wordmark",
+      "sha256": "1d8fbda5255b732ea0850a633f44a494d17fcf822bd505ae7a66361cb3073b22",
+      "bytes": 15605,
+      "size": [128, 46]
+    },
+    {
+      "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_erydon.png",
+      "role": "log_wordmark",
+      "sha256": "88a6e517a7131f1b22748719ca93bfcb0d29f004c40c5b94ca8b971d75f48511",
+      "bytes": 16316,
+      "size": [128, 53]
+    },
+    {
+      "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_lithotheca.png",
+      "role": "log_wordmark",
+      "sha256": "bea13f3fdc081d1e75e26b4e9d7c4daf6b9c82c68a9d3572e7b0f3995e60e2a1",
+      "bytes": 13418,
+      "size": [128, 40]
+    },
+    {
+      "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_metrakron.png",
+      "role": "log_wordmark",
+      "sha256": "37e112ee48deb33b298e699dad3e0a45e5342d86de2c1d12ce469917efe0815e",
+      "bytes": 12371,
+      "size": [128, 38]
+    },
+    {
+      "path": "src/client/resources/assets/metrakron/textures/gui/log_logo_themelios.png",
+      "role": "log_wordmark",
+      "sha256": "19e153c4f5a19d35a6dfbfbdec51965c06da7e368f09e7b71696836ab93b2beb",
+      "bytes": 14310,
+      "size": [128, 44]
+    },
+    {
       "path": "docs/branding/metrakron-logo.gif",
       "role": "readme_logo",
       "sha256": "c753aadbc097ac43679211ce496422f0e6505ffa1901771ca070af9103317855",

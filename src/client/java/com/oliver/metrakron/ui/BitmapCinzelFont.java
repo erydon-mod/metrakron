@@ -3,8 +3,6 @@ package com.oliver.metrakron.ui;
 import com.google.gson.Gson;
 import com.oliver.metrakron.MetrakronClient;
 import com.oliver.metrakron.overlay.AppearanceSettings;
-import com.oliver.metrakron.overlay.LoadingLogLine;
-import com.oliver.metrakron.overlay.LogBronze;
 //? if >=26.1 {
 /*import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
@@ -35,7 +33,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Properties;
-import java.util.function.IntToDoubleFunction;
 
 /**
  * A tiny Cinzel renderer that is independent of Minecraft's resource reload.
@@ -291,8 +288,15 @@ final class BitmapCinzelFont {
                 preferredScale, tracking, color, shadow);
     }
 
-    /** Keeps a loading-log row readable by shortening it to a fixed-size baseline. */
-    static void drawLeftFitted(
+    static float logTextScale(int pixels, int rowHeight) {
+        return Math.min(pixels / (float) atlas.fontSize, rowHeight / (float) (atlas.ascent + atlas.descent));
+    }
+
+    static double measureLogText(String value, float scale) {
+        return measure(atlas, value, scale, 0);
+    }
+
+    static void drawLogText(
             //? if >=26.1 {
             /*GuiGraphicsExtractor context,
             *///?} else if >=1.20 {
@@ -300,50 +304,9 @@ final class BitmapCinzelFont {
             //?} else {
             /*LegacyDrawContext context,
             *///?}
-            LoadingLogLine line, int leftX, int topY, int maximumWidth, float scale
+            String value, float leftX, float topY, float scale, int color
     ) {
-        if (!ready || line.text().isEmpty()) return;
-        FittedLine fitted = fitLine(line.text(), maximumWidth / scale, codePoint -> glyph(atlas, codePoint).advance);
-        String text = fitted.text();
-        int color = line.severity().argb();
-        int cursor = 0;
-        float x = leftX;
-        for (var span : line.bronzeSpans()) {
-            int end = Math.min(span.end(), fitted.sourceEnd());
-            if (span.start() >= end) break;
-            if (cursor < span.start()) {
-                String plain = text.substring(cursor, span.start());
-                draw(context, plain, x, topY, scale, 0, color);
-                x += measure(atlas, plain, scale, 0);
-            }
-            String bronze = text.substring(span.start(), end);
-            draw(context, bronze, x + 0.35F, topY + 0.55F, scale, 0, LogBronze.SHADOW);
-            draw(context, bronze, x - 0.25F, topY - 0.45F, scale, 0, LogBronze.HIGHLIGHT);
-            draw(context, bronze, x, topY, scale, 0, LogBronze.FACE);
-            x += measure(atlas, bronze, scale, 0);
-            cursor = end;
-        }
-        if (cursor < text.length()) draw(context, text.substring(cursor), x, topY, scale, 0, color);
-    }
-
-    record FittedLine(String text, int sourceEnd) {}
-
-    static FittedLine fitLine(String value, double maximumWidth, IntToDoubleFunction advance) {
-        double ellipsisWidth = 3 * advance.applyAsDouble('.');
-        double width = 0;
-        int prefixWithEllipsis = 0;
-        for (int index = 0; index < value.length();) {
-            int codePoint = value.codePointAt(index);
-            width += advance.applyAsDouble(codePoint);
-            if (width > maximumWidth) {
-                return ellipsisWidth <= maximumWidth
-                        ? new FittedLine(value.substring(0, prefixWithEllipsis) + "...", prefixWithEllipsis)
-                        : new FittedLine(value.substring(0, index), index);
-            }
-            index += Character.charCount(codePoint);
-            if (width + ellipsisWidth <= maximumWidth) prefixWithEllipsis = index;
-        }
-        return new FittedLine(value, value.length());
+        if (ready && !value.isEmpty()) draw(context, value, leftX, topY, scale, 0, color);
     }
 
     /** Uses the existing 160px timer artwork at the same logical size as the 40px font. */
@@ -642,6 +605,7 @@ final class BitmapCinzelFont {
         int textureWidth;
         int textureHeight;
         int ascent;
+        int descent;
         Map<String, Glyph> glyphs;
     }
 

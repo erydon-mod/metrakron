@@ -4,10 +4,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import java.util.random.RandomGenerator;
 
 /** Presentation only: never included in timing histories or profile fingerprints. */
 public record AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position,
-                                 boolean showLoadingLog) {
+                                 boolean showLoadingLog, LogTextSize logTextSize, boolean wrapLogLines) {
+    public AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position,
+                              boolean showLoadingLog) {
+        this(stone, font, metal, position, showLoadingLog, LogTextSize.NORMAL, true);
+    }
     public AppearanceSettings(Stone stone, Typeface font, Metal metal, OverlayPosition position) {
         this(stone, font, metal, position, false);
     }
@@ -17,10 +22,32 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
     public enum Stone { NERIUM, AGANITE, ATERZON, BOREALIS, BRECTITE, CALACATTUM, CHALSTROM, CHRYSONYX, ETRUSCUS, GELASTRUM, GLACIUM, HESPERION, IMPERIUM, KELASTRION, KYLORION, LATMION, LAURENTIUM, MIELONYX, NOXOPLIS, PORPHYROS, PORTORIUM, PSAMATHEON, ROSINIUM, SANGUENITE, SELENEPHOS, SOLISTRA, STRIATUS }
     public enum Typeface { CINZEL, LATO, SPACEMONO }
     public enum Metal { BRONZE, SILVER }
+    public enum LogTextSize {
+        SMALL(7), NORMAL(8), LARGE(10);
+
+        private final int pixels;
+
+        LogTextSize(int pixels) { this.pixels = pixels; }
+
+        public int pixels() { return pixels; }
+    }
     public static final AppearanceSettings DEFAULT = new AppearanceSettings(Stone.GLACIUM, Typeface.CINZEL, Metal.BRONZE);
     private static volatile AppearanceSettings current = DEFAULT;
     public static AppearanceSettings current() { return current; }
     public static void preview(AppearanceSettings settings) { current = settings; }
+    public AppearanceSettings withFinish(Stone nextStone, Metal nextMetal) {
+        return new AppearanceSettings(nextStone, font, nextMetal, position, showLoadingLog, logTextSize, wrapLogLines);
+    }
+
+    public AppearanceSettings randomiseFinish(RandomGenerator random) {
+        var stones = Stone.values();
+        var metals = Metal.values();
+        int count = stones.length * metals.length;
+        int current = stone.ordinal() * metals.length + metal.ordinal();
+        int next = (current + random.nextInt(1, count)) % count;
+        return withFinish(stones[next / metals.length], metals[next % metals.length]);
+    }
+
     public String fontId() { return font.name().toLowerCase(java.util.Locale.ROOT); }
     public String stoneResource() {
         String suffix = stone == Stone.KELASTRION || stone == Stone.SELENEPHOS ? "_quiet_panel.png" : "_panel.png";
@@ -53,7 +80,9 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
                 value(Typeface.class, p.getProperty("font"), DEFAULT.font),
                 value(Metal.class, p.getProperty("metal"), DEFAULT.metal),
                 value(OverlayPosition.class, p.getProperty("position"), DEFAULT.position),
-                Boolean.parseBoolean(p.getProperty("showLoadingLog")));
+                Boolean.parseBoolean(p.getProperty("showLoadingLog")),
+                value(LogTextSize.class, p.getProperty("logTextSize"), DEFAULT.logTextSize),
+                !"false".equalsIgnoreCase(p.getProperty("wrapLogLines")));
     }
     private static <E extends Enum<E>> E value(Class<E> type, String name, E fallback) {
         try { return Enum.valueOf(type, name); } catch (IllegalArgumentException | NullPointerException ignored) { return fallback; }
@@ -63,6 +92,8 @@ public record AppearanceSettings(Stone stone, Typeface font, Metal metal, Overla
         p.setProperty("stone", stone.name()); p.setProperty("font", font.name()); p.setProperty("metal", metal.name());
         p.setProperty("position", position.name());
         p.setProperty("showLoadingLog", Boolean.toString(showLoadingLog));
+        p.setProperty("logTextSize", logTextSize.name());
+        p.setProperty("wrapLogLines", Boolean.toString(wrapLogLines));
         OverlayStateFile.writeProperties(file, p, "ERYDON Metrakron appearance");
     }
 }

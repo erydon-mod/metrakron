@@ -1,5 +1,12 @@
 # Asset provenance
 
+The loading log uses the approved 128-pixel full-name transparent PNGs from
+Oliver's Portorium marketing asset pack for ERYDON, Daedalon, Themelios and
+Metrakron, plus the matching export from the Lithotheca marketing asset pack.
+The five `textures/gui/log_logo_*.png` files are byte-identical to the exports
+in `01 CORE TRANSPARENT PNG`. The renderers scale them proportionally to the
+log text. The branding and Cinzel lettering share the terms described below.
+
 The Portorium logo and emblem use Oliver's photograph of real Portoro marble,
 upscaled with GPT, then mapped onto the approved Blender plaques. The metal,
 Cinzel SemiBold lettering and reflection loop were rendered from geometry with

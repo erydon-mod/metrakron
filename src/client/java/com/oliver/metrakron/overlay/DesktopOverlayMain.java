@@ -19,14 +19,18 @@ import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.font.FontRenderContext;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 
 /**
@@ -173,7 +177,6 @@ public final class DesktopOverlayMain {
         private final Path gameLog;
         private volatile boolean visible;
         private LatestLogFeed loadingLog;
-        private LatestLogFeed.Snapshot displayedLogSnapshot;
 
         private OverlayApplication(Path gameLog) {
             this.gameLog = gameLog;
@@ -245,19 +248,14 @@ public final class DesktopOverlayMain {
                 loadingLog = new LatestLogFeed(gameLog);
                 loadingLog.start();
             }
-            LatestLogFeed.Snapshot snapshot = loadingLog.snapshot();
-            if (snapshot != displayedLogSnapshot) {
-                displayedLogSnapshot = snapshot;
-                panel.loadingLogLines = snapshot.displayLines(OverlayLayout.LOG_MAX_LINES);
-            }
+            panel.loadingLogSnapshot = loadingLog.snapshot();
         }
 
         private void closeLoadingLog() {
             if (loadingLog != null) {
                 loadingLog.close();
                 loadingLog = null;
-                displayedLogSnapshot = null;
-                panel.loadingLogLines = List.of();
+                panel.loadingLogSnapshot = null;
             }
         }
 
@@ -296,18 +294,19 @@ public final class DesktopOverlayMain {
         private static final Color LINK = new Color(0xE2A12A);
         private static final Color LINK_HOVER = new Color(0xFFD474);
         private static final Color LOG_BACKGROUND = new Color(OverlayLayout.LOG_BACKGROUND, true);
-        private static final Color LOG_BRONZE_FACE = new Color(LogBronze.FACE, true);
-        private static final Color LOG_BRONZE_HIGHLIGHT = new Color(LogBronze.HIGHLIGHT, true);
-        private static final Color LOG_BRONZE_SHADOW = new Color(LogBronze.SHADOW, true);
 
         private AppearanceSettings appearance;
         private BufferedImage nerium;
         private Font cinzel;
+        private Font loadingLogFont;
         private BitmapCinzelTimer bitmapTimer;
         private static final BufferedImage logoAtlas = loadImage(LogoAnimation.RESOURCE);
         private final LogoAnimation.DesktopRenderer logoRenderer =
                 new LogoAnimation.DesktopRenderer(logoAtlas);
-        private volatile List<LoadingLogLine> loadingLogLines = List.of();
+        private volatile LatestLogFeed.Snapshot loadingLogSnapshot;
+        private final Map<LogLogo, Optional<BufferedImage>> logLogos = new EnumMap<>(LogLogo.class);
+        private LogLayoutKey logLayoutKey;
+        private List<LogLayout.Row> logRows = List.of();
 
         private void refreshAppearance() {
             AppearanceSettings selected = AppearanceSettings.current();
@@ -315,6 +314,7 @@ public final class DesktopOverlayMain {
             appearance = selected;
             nerium = loadImage(selected.stoneResource());
             cinzel = loadCinzel();
+            loadingLogFont = cinzel.deriveFont(Font.PLAIN, (float) selected.logTextSize().pixels());
             bitmapTimer = BitmapCinzelTimer.load(selected.fontId(), new Color(selected.accentColor(), true),
                     new Color(selected.shadowColor(), true));
         }
@@ -491,54 +491,65 @@ public final class DesktopOverlayMain {
             int inset = OverlayLayout.LOG_INSET;
             int logWidth = panelWidth - 2 * inset;
             int logTop = DesktopOverlayLink.PANEL_HEIGHT + OverlayLayout.LOG_TOP_PADDING;
-            int logHeight = OverlayLayout.LOG_MAX_LINES * OverlayLayout.LOG_LINE_HEIGHT;
+            int logHeight = OverlayLayout.LOG_CONTENT_HEIGHT;
             int padding = OverlayLayout.LOG_BOX_PADDING;
             context.setColor(new Color(appearance.accentColor(), true));
             context.drawLine(inset, logTop - padding - 1, panelWidth - inset, logTop - padding - 1);
             context.setColor(LOG_BACKGROUND);
             context.fillRect(inset - padding, logTop - padding, logWidth + 2 * padding, logHeight + 2 * padding);
+
+            LatestLogFeed.Snapshot snapshot = loadingLogSnapshot;
+            if (snapshot == null) {
+                logLayoutKey = null;
+                logRows = List.of();
+                return;
+            }
+            int textPixels = appearance.logTextSize().pixels();
+            int rowHeight = textPixels + 2;
+            int logoHeight = LogLayout.logoHeight(rowHeight);
             Graphics2D log = (Graphics2D) context.create(inset, logTop, logWidth, logHeight);
             try {
-                log.setFont(cinzel.deriveFont(Font.PLAIN, 8.0F));
-                FontMetrics metrics = log.getFontMetrics();
-                int baseline = OverlayLayout.LOG_LINE_HEIGHT - 2;
-                for (LoadingLogLine line : loadingLogLines) {
-                    drawLoadingLogLine(log, metrics, line, baseline);
-                    baseline += OverlayLayout.LOG_LINE_HEIGHT;
+                log.setFont(loadingLogFont);
+                FontRenderContext fontContext = log.getFontRenderContext();
+                int maxRows = Math.min(OverlayLayout.LOG_MAX_LINES, logHeight / rowHeight);
+                boolean wrap = appearance.wrapLogLines();
+                LogLayoutKey layoutKey = new LogLayoutKey(snapshot, loadingLogFont, fontContext, logWidth, maxRows, wrap);
+                if (!layoutKey.equals(logLayoutKey)) {
+                    logRows = LogLayout.rows(snapshot, maxRows, logWidth, wrap,
+                            value -> loadingLogFont.getStringBounds(value, fontContext).getWidth(),
+                            logo -> logLogo(logo) != null ? logo.widthForHeight(logoHeight) : 0);
+                    logLayoutKey = layoutKey;
+                }
+
+                int rowTop = 0;
+                for (LogLayout.Row row : logRows) {
+                    log.setColor(new Color(row.severity().argb(), true));
+                    int height = row.slots() * rowHeight;
+                    int baseline = rowTop + (height - rowHeight) / 2 + textPixels;
+                    for (LogLayout.Run run : row.runs()) {
+                        BufferedImage logo = run.logo() == null ? null : logLogo(run.logo());
+                        if (logo == null) {
+                            log.drawString(run.text(), (float) run.x(), baseline);
+                        } else {
+                            AffineTransform transform = AffineTransform.getTranslateInstance(run.x(), rowTop);
+                            transform.scale(run.width() / logo.getWidth(), logoHeight / (double) logo.getHeight());
+                            log.drawImage(logo, transform, null);
+                        }
+                    }
+                    rowTop += height;
                 }
             } finally {
                 log.dispose();
             }
         }
 
-        private static void drawLoadingLogLine(Graphics2D log, FontMetrics metrics, LoadingLogLine line, int baseline) {
-            String text = line.text();
-            Color severity = new Color(line.severity().argb(), true);
-            int offset = 0;
-            float x = 0.0F;
-            for (LogBronze.Span span : line.bronzeSpans()) {
-                if (offset < span.start()) {
-                    log.setColor(severity);
-                    log.drawString(text.substring(offset, span.start()), x, baseline);
-                }
-                String name = text.substring(span.start(), span.end());
-                float nameX = offset == span.start() ? x
-                        : (float) metrics.getStringBounds(text, 0, span.start(), log).getWidth();
-                // Half-pixel offsets can snap back to the baseline at 1x.
-                log.setColor(LOG_BRONZE_SHADOW);
-                log.drawString(name, nameX, baseline + 0.65F);
-                log.setColor(LOG_BRONZE_HIGHLIGHT);
-                log.drawString(name, nameX, baseline - 0.65F);
-                log.setColor(LOG_BRONZE_FACE);
-                log.drawString(name, nameX, baseline);
-                offset = span.end();
-                x = (float) metrics.getStringBounds(text, 0, offset, log).getWidth();
-            }
-            if (offset < text.length()) {
-                log.setColor(severity);
-                log.drawString(text.substring(offset), x, baseline);
-            }
+        private BufferedImage logLogo(LogLogo logo) {
+            return logLogos.computeIfAbsent(logo, selected -> Optional.ofNullable(loadImage(selected.resource())))
+                    .orElse(null);
         }
+
+        private record LogLayoutKey(LatestLogFeed.Snapshot snapshot, Font font, FontRenderContext fontContext,
+                                    int width, int maxRows, boolean wrap) {}
 
         private void drawLink(Graphics2D context) {
             Font font = fitFont(

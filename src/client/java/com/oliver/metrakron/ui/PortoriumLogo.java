@@ -45,7 +45,7 @@ final class PortoriumLogo {
 
     private PortoriumLogo() { }
 
-    private static Identifier id(String path) {
+    static Identifier id(String path) {
         //? if >=26.1 {
         /*return Identifier.fromNamespaceAndPath("metrakron", path);
         *///?} else if >=1.21 {
